@@ -8,7 +8,7 @@
 
 <p align="center">Capture a broken Kubernetes cluster with one command and put the link in a ticket, instead of pasting a log dump.</p>
 
-<p align="center"><a href="https://kubin.ender.fi/s/lzzaqohryjoyhxykkjigic5p"><strong>Open a live demo snapshot &rarr;</strong></a></p>
+<p align="center"><a href="https://kubin.ender.fi"><strong>Try it live at kubin.ender.fi &rarr;</strong></a></p>
 
 ## Demo
 

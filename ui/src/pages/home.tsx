@@ -1,4 +1,18 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router";
+
+import { Button } from "@/components/ui/button";
+
+const EXAMPLE_SNAPSHOT_ID = "lzzaqohryjoyhxykkjigic5p";
+const PUBLIC_HOST = "kubin.ender.fi";
+
 export function HomePage() {
+    const isPublic = window.location.hostname === PUBLIC_HOST;
+    const examplePath = `/s/${EXAMPLE_SNAPSHOT_ID}`;
+    const createCmd = isPublic
+        ? "kubin create"
+        : `kubin create --server ${window.location.origin}`;
+
     return (
         <div className="mx-auto max-w-2xl space-y-6 py-12">
             <h1 className="text-3xl font-bold">
@@ -9,8 +23,23 @@ export function HomePage() {
                 link. Anyone who opens it can browse the resources as they were,
                 without access to the cluster.
             </p>
+            <div>
+                <Button asChild>
+                    {isPublic ? (
+                        <Link to={examplePath}>
+                            Browse an example snapshot
+                            <ArrowRight />
+                        </Link>
+                    ) : (
+                        <a href={`https://${PUBLIC_HOST}${examplePath}`}>
+                            Browse an example snapshot
+                            <ArrowRight />
+                        </a>
+                    )}
+                </Button>
+            </div>
             <pre className="bg-muted overflow-x-auto rounded-lg p-4 font-mono text-sm">
-                <code>{`kubin create --server ${window.location.origin}`}</code>
+                <code>{createCmd}</code>
             </pre>
             <section className="text-muted-foreground space-y-2 border-t pt-6 text-sm">
                 <h2 className="text-foreground font-medium">
