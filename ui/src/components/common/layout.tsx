@@ -11,7 +11,12 @@ export function Layout() {
     return (
         <div className="flex min-h-screen flex-col">
             <header className="border-b">
-                <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+                <div
+                    className={cn(
+                        "mx-auto flex h-14 items-center justify-between px-4",
+                        !wide && "max-w-6xl"
+                    )}
+                >
                     <Link
                         to="/"
                         className="flex items-center gap-2 font-semibold"
@@ -31,7 +36,12 @@ export function Layout() {
                 <Outlet />
             </main>
             <footer className="text-muted-foreground border-t text-xs">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div
+                    className={cn(
+                        "mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-3",
+                        !wide && "max-w-6xl"
+                    )}
+                >
                     <span>
                         Run by 3nd3r1. Anyone with a link can view a snapshot
                         until it expires; delete early with{" "}
