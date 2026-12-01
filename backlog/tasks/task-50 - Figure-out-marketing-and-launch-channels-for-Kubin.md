@@ -5,6 +5,7 @@ status: To Do
 assignee:
   - '@human'
 created_date: '2026-11-30T15:16:00Z'
+updated_date: '2026-12-01T10:59:00Z'
 labels:
   - human
 dependencies: []
@@ -25,7 +26,13 @@ Kubin v0.1.0 is released, https://kubin.ender.fi is live with an example broken-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Example snapshot on https://kubin.ender.fi is pinned (expires_at = NULL) or refreshed before sharing
+- [x] #1 Example snapshot on https://kubin.ender.fi is pinned (expires_at = NULL) or refreshed before sharing
 - [ ] #2 A short list of active channels that fit Kubin is chosen (e.g. Show HN, Kubernetes Slack, short native video clip, or active newsletters)
 - [ ] #3 Plain-voice launch copy is written and posted to the chosen channels
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Example snapshot lzzaqohryjoyhxykkjigic5p pinned on 2026-12-01 (expires_at = NULL, confirmed via /api/v1/snapshots).
+<!-- SECTION:NOTES:END -->
