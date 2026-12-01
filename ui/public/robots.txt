@@ -1,0 +1,5 @@
+# Snapshot pages hold someone's cluster data: keep them out of search results.
+User-agent: *
+Allow: /
+Disallow: /s/
+Disallow: /api/

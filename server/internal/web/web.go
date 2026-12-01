@@ -8,7 +8,9 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -28,11 +30,24 @@ func Dist() fs.FS {
 
 const notBuilt = "The UI is not built into this binary. Run `make build` in ui/ and rebuild the server.\n"
 
+// Placeholders in index.html for the link preview tags, which need absolute
+// URLs: the instance's public address and the address of the page itself.
+var (
+	originMark = []byte("__KUBIN_ORIGIN__")
+	urlMark    = []byte("__KUBIN_URL__")
+)
+
+// safeURL holds what may be written into the HTML unescaped. A Host header
+// can't carry quotes or angle brackets, but this doesn't rely on that.
+var safeURL = regexp.MustCompile(`^https?://[A-Za-z0-9.:\[\]_-]+$`)
+
 // Handler serves files from fsys. Paths without a file get index.html so
 // the client-side router can handle them, except under /assets/, where a
 // missing file is a 404. Hashed assets are cached for good; index.html is
-// revalidated on every load so a new release shows up.
-func Handler(fsys fs.FS) http.Handler {
+// revalidated on every load so a new release shows up. origin gives the
+// public address for a request, filled into index.html's preview tags; an
+// address it can't vouch for leaves them relative.
+func Handler(fsys fs.FS, origin func(*http.Request) string) http.Handler {
 	index, err := fs.ReadFile(fsys, "index.html")
 	if err != nil {
 		index = nil
@@ -70,8 +85,14 @@ func Handler(fsys fs.FS) http.Handler {
 			_, _ = w.Write([]byte(notBuilt))
 			return
 		}
+		base := origin(r)
+		if !safeURL.MatchString(base) {
+			base = ""
+		}
+		page := bytes.ReplaceAll(index, originMark, []byte(base))
+		page = bytes.ReplaceAll(page, urlMark, []byte(base+(&url.URL{Path: "/" + name}).EscapedPath()))
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		http.ServeContent(w, r, "index.html", started, bytes.NewReader(index))
+		http.ServeContent(w, r, "index.html", started, bytes.NewReader(page))
 	})
 }

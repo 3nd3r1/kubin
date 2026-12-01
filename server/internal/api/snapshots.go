@@ -152,8 +152,14 @@ func bearerToken(hdr http.Header) (string, bool) {
 // baseURL is the configured public URL, or else the scheme and host the
 // request came in on.
 func (h *handlers) baseURL(r *http.Request) string {
-	if h.opts.PublicURL != "" {
-		return strings.TrimRight(h.opts.PublicURL, "/")
+	return BaseURL(h.opts.PublicURL, r)
+}
+
+// BaseURL is publicURL without a trailing slash, or when it is empty, the
+// scheme and host the request came in on.
+func BaseURL(publicURL string, r *http.Request) string {
+	if publicURL != "" {
+		return strings.TrimRight(publicURL, "/")
 	}
 	scheme := "http"
 	if r.TLS != nil {

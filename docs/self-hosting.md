@@ -78,7 +78,7 @@ Everything is an env var. Set them with `-e NAME=value`.
 |---|---|---|
 | `SERVER_PORT` | `8080` | Port to listen on |
 | `SERVER_DATA_DIR` | `/data` in the image, `data` otherwise | Holds `kubin.db`, `blobs/` and `tmp/` for uploads in progress |
-| `SERVER_PUBLIC_URL` | empty | Base for the links returned to the CLI. Empty means taken from the request |
+| `SERVER_PUBLIC_URL` | empty | Base for the links returned to the CLI and the page's link preview tags. Empty means taken from the request |
 | `SERVER_MAX_UPLOAD_BYTES` | `67108864` (64 MiB) | Largest compressed snapshot accepted. If you raise it, raise `kubin create --max-size` too |
 | `SERVER_MAX_UNPACKED_BYTES` | `1073741824` (1 GiB) | Largest size a snapshot may unpack to |
 | `SERVER_UPLOAD_RATE` | `30` | Uploads allowed per client IP per hour (per `/64` for IPv6). `0` turns the limit off |

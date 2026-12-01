@@ -3,9 +3,86 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Kubin · Share a Kubernetes cluster as a link</title>
+        <!--
+            The server fills in __KUBIN_ORIGIN__ (its public address) and
+            __KUBIN_URL__ (the page's address) when it serves this file, so
+            link previews get the absolute URLs they need on any instance.
+        -->
+        <meta
+            name="description"
+            content="Capture a broken Kubernetes cluster with one command and send the link. Anyone who opens it can browse pods, logs, events and YAML, with no access to the cluster."
+        />
+        <meta name="application-name" content="Kubin" />
+        <meta
+            name="keywords"
+            content="kubernetes, k8s, kubectl, debugging, troubleshooting, cluster snapshot, pastebin, self-hosted"
+        />
+        <meta
+            name="theme-color"
+            content="#ffffff"
+            media="(prefers-color-scheme: light)"
+        />
+        <meta
+            name="theme-color"
+            content="#09090b"
+            media="(prefers-color-scheme: dark)"
+        />
+        <meta name="format-detection" content="telephone=no" />
+
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Kubin" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:url" content="__KUBIN_URL__" />
+        <meta
+            property="og:title"
+            content="Kubin · Share a Kubernetes cluster as a link"
+        />
+        <meta
+            property="og:description"
+            content="Capture a broken Kubernetes cluster with one command and send the link. Anyone who opens it can browse pods, logs, events and YAML, with no access to the cluster."
+        />
+        <meta property="og:image" content="__KUBIN_ORIGIN__/og.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+            property="og:image:alt"
+            content="Kubin: share a Kubernetes cluster as a link. Below the headline, kubin create and a table of failing pods."
+        />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta
+            name="twitter:title"
+            content="Kubin · Share a Kubernetes cluster as a link"
+        />
+        <meta
+            name="twitter:description"
+            content="Capture a broken Kubernetes cluster with one command and send the link. Anyone who opens it can browse pods, logs, events and YAML, with no access to the cluster."
+        />
+        <meta name="twitter:image" content="__KUBIN_ORIGIN__/og.png" />
+
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-        <link rel="icon" type="image/png" href="/icon.png" />
-        <title>Kubin</title>
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@type": "SoftwareApplication",
+                "name": "Kubin",
+                "url": "__KUBIN_ORIGIN__/",
+                "description": "Capture a broken Kubernetes cluster with one command and share it as a link.",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Linux, macOS",
+                "license": "https://opensource.org/licenses/MIT",
+                "sameAs": "https://github.com/3nd3r1/kubin",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "EUR"
+                }
+            }
+        </script>
         <script>
             // Set the theme before first paint to avoid a flash.
             try {

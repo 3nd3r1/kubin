@@ -23,7 +23,13 @@ pkgs.mkShell {
 
     # Releases
     goreleaser
+
+    # Link preview and icons (ui/og/build.sh)
+    imagemagick
   ];
+
+  # Fonts for ui/og/build.sh, as TTF files that librsvg can read.
+  KUBIN_FONT_DIR = "${pkgs.geist-font}/share/fonts";
 
   # The pinned backlog CLI (tools/bin/backlog) and Go CLIs built once per version into .bin/ (git-ignored).
   shellHook = ''

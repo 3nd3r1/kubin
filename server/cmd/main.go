@@ -88,7 +88,9 @@ func run() error {
 			TrustedProxies: cfg.TrustedProxies,
 			SnapshotTTL:    cfg.SnapshotTTL,
 			SnapshotMaxTTL: cfg.SnapshotMaxTTL,
-			UI:             web.Handler(web.Dist()),
+			UI: web.Handler(web.Dist(), func(r *http.Request) string {
+				return api.BaseURL(cfg.PublicURL, r)
+			}),
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       cfg.ReadTimeout,
