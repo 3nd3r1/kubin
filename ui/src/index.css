@@ -24,6 +24,9 @@
     --input: hsl(240 5.9% 90%);
     --ring: hsl(240 5.9% 10%);
     --radius: 0.5rem;
+    /* The orange from the logo, darkened enough for white text. */
+    --brand: hsl(20 76% 43%);
+    --brand-foreground: hsl(0 0% 100%);
 }
 
 .dark {
@@ -46,6 +49,10 @@
     --border: hsl(240 3.7% 15.9%);
     --input: hsl(240 3.7% 15.9%);
     --ring: hsl(240 4.9% 83.9%);
+    --brand: hsl(22 88% 55%);
+    --brand-foreground: hsl(20 60% 8%);
+    /* Native scrollbars and form controls follow the theme. */
+    color-scheme: dark;
 }
 
 @theme inline {
@@ -58,6 +65,8 @@
     --color-popover: var(--popover);
     --color-popover-foreground: var(--popover-foreground);
     --color-primary: var(--primary);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
     --color-primary-foreground: var(--primary-foreground);
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);

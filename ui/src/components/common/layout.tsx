@@ -11,12 +11,8 @@ export function Layout() {
     return (
         <div className="flex min-h-screen flex-col">
             <header className="border-b">
-                <div
-                    className={cn(
-                        "mx-auto flex h-14 items-center justify-between px-4",
-                        !wide && "max-w-6xl"
-                    )}
-                >
+                {/* Full width on every page, so the logo never moves. */}
+                <div className="flex h-14 items-center justify-between px-4">
                     <Link
                         to="/"
                         className="flex items-center gap-2 font-semibold"
@@ -36,12 +32,7 @@ export function Layout() {
                 <Outlet />
             </main>
             <footer className="text-muted-foreground border-t text-xs">
-                <div
-                    className={cn(
-                        "mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-3",
-                        !wide && "max-w-6xl"
-                    )}
-                >
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <span>
                         Run by 3nd3r1. Anyone with a link can view a snapshot
                         until it expires; delete early with{" "}
