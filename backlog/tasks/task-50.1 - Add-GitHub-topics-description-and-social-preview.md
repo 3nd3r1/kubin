@@ -5,6 +5,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-01T09:32:00Z'
+updated_date: '2026-12-01T12:51:00Z'
 labels:
   - marketing
 dependencies: []
@@ -21,7 +22,13 @@ GitHub topic pages and search are a passive discovery path, and the social previ
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Repo has topics: kubernetes, k8s, debugging, troubleshooting, pastebin, devops, kubectl, self-hosted
-- [ ] #2 Repo description is one plain sentence matching the README tagline, with https://kubin.ender.fi as the website
+- [x] #1 Repo has topics: kubernetes, k8s, debugging, troubleshooting, pastebin, devops, kubectl, self-hosted
+- [x] #2 Repo description is one plain sentence matching the README tagline, with https://kubin.ender.fi as the website
 - [ ] #3 A social preview image with the logo is set
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-01: topics and description set with gh (also added cli and go topics). Social preview needs a manual upload in GitHub Settings > General > Social preview: use ui/public/og.png (1200x630, the same image the site uses for link previews).
+<!-- SECTION:NOTES:END -->
