@@ -4,10 +4,12 @@ title: Make sidebar kind counts reflect the active namespace filter
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:26:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - ui
   - server
   - bug
+  - tier:3
 milestone: m-4
 dependencies: []
 priority: high

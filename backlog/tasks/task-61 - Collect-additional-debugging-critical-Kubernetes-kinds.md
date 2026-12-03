@@ -4,10 +4,11 @@ title: Collect additional debugging-critical Kubernetes kinds
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:27:00Z'
-updated_date: '2026-12-03T12:31:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - cli
   - ui
+  - tier:4
 milestone: m-5
 dependencies: []
 priority: high

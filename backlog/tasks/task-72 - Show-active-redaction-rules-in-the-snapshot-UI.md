@@ -4,9 +4,10 @@ title: Show active redaction rules in the snapshot UI
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:27:00Z'
-updated_date: '2026-12-03T12:31:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - ui
+  - tier:2
 milestone: m-5
 dependencies: []
 priority: low

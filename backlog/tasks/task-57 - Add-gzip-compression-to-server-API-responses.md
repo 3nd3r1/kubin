@@ -4,9 +4,10 @@ title: Add gzip compression to server API responses
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:26:00Z'
-updated_date: '2026-12-03T12:31:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - server
+  - tier:2
 milestone: m-4
 dependencies: []
 priority: medium

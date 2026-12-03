@@ -4,8 +4,10 @@ title: Collapse or hide giant annotations on resource detail pages
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:26:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - ui
+  - tier:2
 milestone: m-4
 dependencies: []
 priority: high

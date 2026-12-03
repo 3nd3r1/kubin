@@ -5,10 +5,11 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-01T09:32:00Z'
-updated_date: '2026-12-03T12:31:00Z'
+updated_date: '2026-12-03T13:07:00Z'
 labels:
   - marketing
   - cli
+  - tier:3
 milestone: m-4
 dependencies: []
 references:
