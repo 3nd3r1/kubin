@@ -4,9 +4,10 @@ title: 'Add CLI ergonomics: --open, --dry-run, and kubin completion'
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:27:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - cli
-milestone: m-4
+milestone: m-5
 dependencies: []
 priority: low
 type: enhancement

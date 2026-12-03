@@ -5,8 +5,10 @@ status: To Do
 assignee:
   - '@human'
 created_date: '2026-11-23T16:32:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - human
+milestone: m-4
 dependencies: []
 references:
   - https://www.youtube.com/watch?v=4R4l0JQBz2E
@@ -27,5 +29,5 @@ Kubin has a README demo, a 3-minute walkthrough on YouTube and a live demo domai
 <!-- AC:BEGIN -->
 - [ ] #1 The portfolio site has a work entry for Kubin: what it is, who it helps, and the stack (Go, client-go, React, SQLite)
 - [ ] #2 The entry shows the demo GIF and links to the YouTube video and to the GitHub repo
-- [ ] #3 The entry says only what works today: no auth, expiry, hosted instance or release image
+- [ ] #3 The entry reflects what works today: v0.1+ CLI and image, expiry, hosted demo at kubin.ender.fi, self-hosting with docker run, and notes there is no auth yet
 <!-- AC:END -->

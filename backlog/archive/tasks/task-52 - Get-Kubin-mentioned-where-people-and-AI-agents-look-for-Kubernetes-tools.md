@@ -4,7 +4,7 @@ title: Get Kubin mentioned where people and AI agents look for Kubernetes tools
 status: To Do
 assignee: []
 created_date: '2026-11-27T14:39:00Z'
-updated_date: '2026-11-27T14:40:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - docs
   - tier:2
@@ -40,3 +40,16 @@ All drafts use the same pitch sentence as TASK-51 and link the repo, the demo vi
 - [ ] #4 Work that needs code (krew plugin, nixpkgs) is filed as its own Backlog task or linked to an existing one
 - [ ] #5 Nothing is posted or submitted on the user’s behalf without the user doing it or explicitly approving it
 <!-- AC:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: @agy
+created: 2026-12-03T12:31:00Z
+
+---
+
+Deduplicated into TASK-50 subtasks (TASK-50.2 awesome-lists, TASK-50.5 Show HN, TASK-50.3 krew), TASK-49 (nixpkgs), and TASK-43 (portfolio). Agent-drafted copy notes folded into TASK-50.2 and TASK-50.5.
+
+---
+<!-- COMMENTS:END -->

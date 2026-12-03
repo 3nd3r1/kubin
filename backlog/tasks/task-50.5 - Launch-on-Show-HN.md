@@ -5,14 +5,17 @@ status: To Do
 assignee:
   - '@human'
 created_date: '2026-12-01T09:32:00Z'
-updated_date: '2026-12-01T10:59:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - marketing
   - human
-dependencies: []
+milestone: m-4
+dependencies:
+  - TASK-74
 references:
   - https://news.ycombinator.com/showhn.html
 parent_task_id: TASK-50
+priority: high
 type: task
 ordinal: 50000
 ---
@@ -30,3 +33,9 @@ Show HN is the one channel where a new account with a good demo link can reach t
 - [ ] #3 A ready answer covers data handling: Secrets not collected, env values dropped, consent prompt before upload, ConfigMaps are collected, self-hosting is one docker run
 - [ ] #4 Posted Tuesday-Thursday morning US Eastern and comments answered for the first few hours
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Folded from TASK-52: an agent can draft the plain-voice title, first comment, and data-handling FAQ for human review before posting.
+<!-- SECTION:NOTES:END -->

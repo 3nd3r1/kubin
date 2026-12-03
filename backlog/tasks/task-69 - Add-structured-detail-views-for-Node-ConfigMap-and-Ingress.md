@@ -4,9 +4,10 @@ title: Add structured detail views for Node, ConfigMap, and Ingress
 status: To Do
 assignee: []
 created_date: '2026-12-03T11:27:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - ui
-milestone: m-4
+milestone: m-5
 dependencies: []
 priority: medium
 type: enhancement

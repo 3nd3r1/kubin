@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@agy'
 created_date: '2026-11-26T13:06:00Z'
-updated_date: '2026-11-27T12:49:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - cli
   - deploy
+milestone: m-4
 dependencies: []
 references:
   - cli/go.mod

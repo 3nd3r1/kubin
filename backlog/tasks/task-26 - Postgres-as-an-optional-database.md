@@ -4,13 +4,13 @@ title: Postgres as an optional database
 status: To Do
 assignee: []
 created_date: '2026-11-17T10:11:00Z'
-updated_date: '2026-11-24T10:31:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - server
   - tier:3
 dependencies:
   - TASK-3
-priority: medium
+priority: low
 ordinal: 4000
 ---
 

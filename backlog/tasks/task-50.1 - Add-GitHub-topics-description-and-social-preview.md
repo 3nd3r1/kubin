@@ -3,13 +3,15 @@ id: TASK-50.1
 title: Add GitHub topics, description and social preview
 status: To Do
 assignee:
-  - '@claude'
+  - '@human'
 created_date: '2026-12-01T09:32:00Z'
-updated_date: '2026-12-01T12:51:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - marketing
+milestone: m-4
 dependencies: []
 parent_task_id: TASK-50
+priority: medium
 type: chore
 ordinal: 46000
 ---

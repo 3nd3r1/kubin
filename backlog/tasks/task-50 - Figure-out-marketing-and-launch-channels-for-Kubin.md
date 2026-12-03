@@ -5,15 +5,16 @@ status: To Do
 assignee:
   - '@human'
 created_date: '2026-11-30T15:16:00Z'
-updated_date: '2026-12-01T10:59:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - human
+milestone: m-4
 dependencies: []
 references:
   - README.md
   - https://kubin.ender.fi
   - https://www.youtube.com/watch?v=4R4l0JQBz2E
-priority: low
+priority: medium
 type: task
 ordinal: 45000
 ---

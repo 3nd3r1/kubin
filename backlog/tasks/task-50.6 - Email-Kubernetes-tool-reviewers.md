@@ -5,13 +5,16 @@ status: To Do
 assignee:
   - '@human'
 created_date: '2026-12-01T09:32:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - marketing
   - human
+milestone: m-4
 dependencies: []
 references:
   - https://www.youtube.com/watch?v=4R4l0JQBz2E
 parent_task_id: TASK-50
+priority: low
 type: task
 ordinal: 51000
 ---

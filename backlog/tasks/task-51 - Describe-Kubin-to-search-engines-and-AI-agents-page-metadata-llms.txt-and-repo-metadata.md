@@ -1,19 +1,18 @@
 ---
 id: TASK-51
-title: >-
-  Describe Kubin to search engines and AI agents: page metadata, llms.txt and
-  repo metadata
+title: Add /llms.txt and static non-JS landing fallback for crawlers and AI agents
 status: To Do
 assignee: []
 created_date: '2026-11-27T14:39:00Z'
-updated_date: '2026-12-03T07:54:00Z'
+updated_date: '2026-12-03T12:31:00Z'
 labels:
   - ui
   - server
-  - tier:3
+  - tier:2
+milestone: m-4
 dependencies:
   - TASK-53
-priority: high
+priority: medium
 type: feature
 ordinal: 46000
 ---
@@ -50,15 +49,19 @@ A separate marketing site or docs site, a new service, server-side rendering of 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `curl` of `/` (no JavaScript) returns a title naming Kubernetes, a meta description, Open Graph and Twitter card tags with an image, and a short readable paragraph with the pitch, the install command and a link to GitHub
-- [ ] #2 The page has JSON-LD `SoftwareApplication` data: name, description, license MIT, `codeRepository`, operating systems, free
-- [ ] #3 `/llms.txt` exists, follows the llmstxt.org layout, and covers what Kubin is, install, `kubin create`, self-hosting, privacy (what is and is not collected) and links to the docs on GitHub
-- [ ] #4 `/robots.txt` from the noindex task allows `/` and `/llms.txt` for all crawlers, AI crawlers included
-- [ ] #5 README opens with the same pitch sentence; repo description, homepage (`https://kubin.ender.fi`) and topics (kubernetes, k8s, kubectl, debugging, troubleshooting, devops, pastebin, cli) are set after the user agrees
-- [ ] #6 Snapshot pages still render normally and still carry the noindex header
+- [ ] #1 curl of / (no JavaScript) includes a readable static fallback inside #root with the pitch, install command, and GitHub link that React replaces cleanly on mount without flash
+- [ ] #2 /llms.txt exists, follows the llmstxt.org layout, and covers what Kubin is, install, kubin create, self-hosting, privacy (what is and is not collected), and links to the docs on GitHub
+- [ ] #3 JSON-LD SoftwareApplication includes codeRepository and README.md, /llms.txt, and the landing page use consistent plain pitch wording
+- [ ] #4 Snapshot pages still render normally and still carry the X-Robots-Tag: noindex, nofollow, noarchive header
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
 - [ ] #1 make lint in ui/ and make test in server/ pass
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Trimmed scope on 2026-12-03: commit 31ee52e already added title, meta description, Open Graph/Twitter tags, og.png, and JSON-LD to ui/index.html; TASK-53 added /robots.txt allowing / and /llms.txt; TASK-50.1 set GitHub topics, description, and homepage.
+<!-- SECTION:NOTES:END -->
