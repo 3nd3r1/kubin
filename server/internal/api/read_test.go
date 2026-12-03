@@ -45,6 +45,9 @@ func (s testServer) get(t *testing.T, path string) (int, []byte) {
 	if ct := resp.Header.Get("Content-Type"); ct != "application/json" {
 		t.Errorf("GET %s: Content-Type %q", path, ct)
 	}
+	if got := resp.Header.Get("X-Robots-Tag"); got != noIndexHeader {
+		t.Errorf("GET %s: X-Robots-Tag %q, want %q", path, got, noIndexHeader)
+	}
 	return resp.StatusCode, b
 }
 

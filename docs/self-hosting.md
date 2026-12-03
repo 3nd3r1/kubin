@@ -99,3 +99,9 @@ Durations use Go syntax: `30s`, `2m`, `168h`. Upload rate limits are kept in mem
 ## Health
 
 `GET /healthz` answers `ok` while the process runs. `GET /readyz` also checks the database. The image has no shell or curl, so check them from outside the container.
+
+## Search engines and crawlers
+
+Every response under `/s/` and `/api/` sends `X-Robots-Tag: noindex, nofollow, noarchive` so search engines do not index or cache snapshot pages even if a link is posted publicly. Snapshot pages also send `Referrer-Policy: no-referrer` so the snapshot URL is not leaked when following external links from a snapshot.
+
+The server serves `/robots.txt` disallowing `/api/` for all crawlers and `/s/` for common AI crawlers (`GPTBot`, `ClaudeBot`, `Google-Extended`, `PerplexityBot`, `CCBot`), while leaving `/` crawlable. Search engines are allowed to fetch `/s/` so they see the `X-Robots-Tag` header rather than listing the bare URL.

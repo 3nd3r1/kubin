@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -50,5 +51,58 @@ func TestSecureHeaders(t *testing.T) {
 		if got != secure {
 			t.Errorf("secure=%v: nosniff header present=%v", secure, got)
 		}
+	}
+}
+
+func TestAPINoIndexHeader(t *testing.T) {
+	ui := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ui")) })
+	r := NewRouter(Options{Log: slog.New(slog.NewTextHandler(io.Discard, nil)), UI: ui})
+
+	for _, path := range []string{"/api", "/api/v2/x", "/api/v1/nope"} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if got := rec.Header().Get("X-Robots-Tag"); got != noIndexHeader {
+			t.Errorf("%s: X-Robots-Tag %q, want %q", path, got, noIndexHeader)
+		}
+	}
+	for _, path := range []string{"/", "/robots.txt", "/healthz"} {
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if got := rec.Header().Get("X-Robots-Tag"); got != "" {
+			t.Errorf("%s: unexpected X-Robots-Tag %q", path, got)
+		}
+	}
+}
+
+func TestRobotsTxt(t *testing.T) {
+	r := newTestRouter(false)
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/robots.txt", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /robots.txt: got %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("Content-Type %q, want text/plain", ct)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{
+		"User-agent: GPTBot",
+		"User-agent: ClaudeBot",
+		"User-agent: Google-Extended",
+		"User-agent: PerplexityBot",
+		"User-agent: CCBot",
+		"Disallow: /s/",
+		"Disallow: /api/",
+		"User-agent: *\nAllow: /\nDisallow: /api/\n",
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/robots.txt missing %q:\n%s", want, body)
+		}
+	}
+
+	head := httptest.NewRecorder()
+	r.ServeHTTP(head, httptest.NewRequest(http.MethodHead, "/robots.txt", nil))
+	if head.Code != http.StatusOK {
+		t.Errorf("HEAD /robots.txt: got %d, want 200", head.Code)
 	}
 }

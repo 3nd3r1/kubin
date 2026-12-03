@@ -74,20 +74,27 @@ func NewRouter(opts Options) http.Handler {
 
 	r.Get("/healthz", ok)
 	r.Get("/readyz", h.ready)
+	r.Get("/robots.txt", serveRobotsTxt)
+	r.Head("/robots.txt", serveRobotsTxt)
 
-	r.Route("/api/v1", func(r chi.Router) {
+	r.Route("/api", func(r chi.Router) {
+		r.Use(noIndex)
 		r.NotFound(apiNotFound)
 		r.MethodNotAllowed(apiMethodNotAllowed)
-		r.Post("/snapshots", h.createSnapshot)
-		r.Delete("/snapshots/{id}", h.deleteSnapshot)
-		r.Get("/snapshots/{id}", h.getSnapshot)
-		r.Get("/snapshots/{id}/resources", h.listResources)
-		r.Get("/snapshots/{id}/resources/{kind}/{ns}/{name}", h.getResource)
-		r.Get("/snapshots/{id}/logs/{ns}/{pod}/{container}", h.getLog)
+		r.Handle("/", http.HandlerFunc(apiNotFound))
+		r.Route("/v1", func(r chi.Router) {
+			r.NotFound(apiNotFound)
+			r.MethodNotAllowed(apiMethodNotAllowed)
+			r.Post("/snapshots", h.createSnapshot)
+			r.Delete("/snapshots/{id}", h.deleteSnapshot)
+			r.Get("/snapshots/{id}", h.getSnapshot)
+			r.Get("/snapshots/{id}/resources", h.listResources)
+			r.Get("/snapshots/{id}/resources/{kind}/{ns}/{name}", h.getResource)
+			r.Get("/snapshots/{id}/logs/{ns}/{pod}/{container}", h.getLog)
+		})
+		// Unknown API paths are JSON 404s, never the UI.
+		r.Handle("/*", http.HandlerFunc(apiNotFound))
 	})
-	// Unknown API paths are JSON 404s, never the UI.
-	r.Handle("/api", http.HandlerFunc(apiNotFound))
-	r.Handle("/api/*", http.HandlerFunc(apiNotFound))
 
 	if opts.UI != nil {
 		r.Handle("/*", opts.UI)
@@ -149,4 +156,36 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 		next.ServeHTTP(w, r)
 	})
+}
+
+const noIndexHeader = "noindex, nofollow, noarchive"
+
+// noIndex keeps API responses out of search engine indexes and archives.
+func noIndex(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", noIndexHeader)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// robotsTxt disallows /api/ for all crawlers and /s/ for AI crawlers. Search
+// engines are allowed to fetch /s/ so they read the X-Robots-Tag: noindex
+// header and drop linked snapshot URLs from their index.
+const robotsTxt = `User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: PerplexityBot
+User-agent: CCBot
+Allow: /
+Disallow: /s/
+Disallow: /api/
+
+User-agent: *
+Allow: /
+Disallow: /api/
+`
+
+func serveRobotsTxt(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte(robotsTxt))
 }

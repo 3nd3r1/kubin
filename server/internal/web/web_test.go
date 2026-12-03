@@ -59,6 +59,47 @@ func TestHandlerWithoutBuiltUI(t *testing.T) {
 	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "make build") {
 		t.Errorf("got %d %q, want 503 with build instructions", rec.Code, rec.Body.String())
 	}
+	if got := rec.Header().Get("X-Robots-Tag"); got != noIndexHeader {
+		t.Errorf("/s/abc without built UI: X-Robots-Tag %q, want %q", got, noIndexHeader)
+	}
+	if got := rec.Header().Get("Referrer-Policy"); got != "no-referrer" {
+		t.Errorf("/s/abc without built UI: Referrer-Policy %q, want no-referrer", got)
+	}
+}
+
+func TestHandlerRobotsAndReferrerHeaders(t *testing.T) {
+	h := Handler(fstest.MapFS{
+		"index.html":      {Data: []byte("<html>app</html>")},
+		"icon.svg":        {Data: []byte("<svg/>")},
+		"assets/app-1.js": {Data: []byte("js")},
+	}, noOrigin)
+
+	for _, tt := range []struct {
+		path         string
+		wantNoIndex  bool
+		wantReferrer string
+	}{
+		{"/", false, ""},
+		{"/index.html", false, ""},
+		{"/icon.svg", false, ""},
+		{"/assets/app-1.js", false, ""},
+		{"/s-other", false, ""},
+		{"/s", true, "no-referrer"},
+		{"/s/abc", true, "no-referrer"},
+		{"/s/abc/pods/default/web", true, "no-referrer"},
+	} {
+		rec := serve(h, http.MethodGet, tt.path)
+		wantRobots := ""
+		if tt.wantNoIndex {
+			wantRobots = noIndexHeader
+		}
+		if got := rec.Header().Get("X-Robots-Tag"); got != wantRobots {
+			t.Errorf("%s: X-Robots-Tag %q, want %q", tt.path, got, wantRobots)
+		}
+		if got := rec.Header().Get("Referrer-Policy"); got != tt.wantReferrer {
+			t.Errorf("%s: Referrer-Policy %q, want %q", tt.path, got, tt.wantReferrer)
+		}
+	}
 }
 
 func noOrigin(*http.Request) string { return "" }

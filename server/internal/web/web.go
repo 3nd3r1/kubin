@@ -28,7 +28,10 @@ func Dist() fs.FS {
 	return sub
 }
 
-const notBuilt = "The UI is not built into this binary. Run `make build` in ui/ and rebuild the server.\n"
+const (
+	notBuilt      = "The UI is not built into this binary. Run `make build` in ui/ and rebuild the server.\n"
+	noIndexHeader = "noindex, nofollow, noarchive"
+)
 
 // Placeholders in index.html for the link preview tags, which need absolute
 // URLs: the instance's public address and the address of the page itself.
@@ -55,13 +58,18 @@ func Handler(fsys fs.FS, origin func(*http.Request) string) http.Handler {
 	started := time.Now()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if name == "s" || strings.HasPrefix(name, "s/") {
+			w.Header().Set("X-Robots-Tag", noIndexHeader)
+			w.Header().Set("Referrer-Policy", "no-referrer")
+		}
+
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
 
-		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if name != "" && name != "index.html" {
 			if st, err := fs.Stat(fsys, name); err == nil && !st.IsDir() {
 				if strings.HasPrefix(name, "assets/") {
