@@ -1,6 +1,6 @@
 # Kubin
 
-Pastebin for Kubernetes clusters: `kubin create` packs the cluster into a tarball, uploads it, and prints a link to a Lens-like web view. Self-hosting is one container. Read `docs/architecture.md` and the direction (`backlog doc view doc-1`) first.
+Pastebin for Kubernetes clusters: `kubin create` packs the cluster into a tarball, uploads it, and prints a link to a Lens-like web view. Self-hosting is one container. Read `docs/architecture.md` first.
 
 ## Layout
 
@@ -12,8 +12,9 @@ Pastebin for Kubernetes clusters: `kubin create` packs the cluster into a tarbal
 
 ## Rules
 
-- One server, one image (decision-1, decision-2). Don't add services, queues or caches without a decision.
-- `docker run` with a volume must keep working with no other services. SQLite and a local directory are the defaults, Postgres and S3 are options, so SQL stays portable.
+- One server, one image. Don't add services, queues or caches without asking the user.
+- `docker run` with a volume must keep working with no other services. SQLite and a local directory are the defaults; Postgres and S3 stay parked until one node runs out (TASK-20, TASK-26), so SQL stays portable.
+- Parked (don't build unless asked): auth and private snapshots, snapshot diffing, ClickHouse log analytics, job queues / Kafka, and scheduled in-cluster captures.
 - The snapshot tarball layout is the CLI to server contract. Changing it bumps the format version and updates `docs/snapshot-format.md`.
 - Nothing secret leaves the cluster. A new collector says how it handles credentials.
 - Tests use fakes for the Kubernetes API and real databases for the server: a temp SQLite file, Postgres once TASK-26 lands.
@@ -21,11 +22,9 @@ Pastebin for Kubernetes clusters: `kubin create` packs the cluster into a tarbal
 ## Workflow
 
 - Tools come from `nix-shell`, which also puts the pinned `backlog` CLI on the path.
-- The user owns the direction (doc-1): the goal, the milestone order, pivots. Only the user edits doc-1. Bring them only direction calls, never implementation choices (decision-4):
-  - If it blocks the work at hand, ask in chat as one question with a recommendation, and record the answer with `backlog decision create -s accepted`.
-  - If it can wait, record it as a `proposed` decision (context, recommended choice, consequences) and keep working on something it doesn't block. The user sets it to `accepted` or `rejected: <why>`.
-  - At the start of a session, check `backlog decision list --plain` and act on answered proposals.
-- Orchestrator mode (running tiered Backlog tasks through subagents or swarm workers, decision-7) lives in the `kubin-orchestrator` skill (`.agents/skills/kubin-orchestrator/SKILL.md`). Normal sessions are not orchestrators.
+- The user owns direction calls (goal, milestone order, pivots). Ask in chat as one question with a recommendation when one blocks work; never ask about implementation choices.
+- Do not create Backlog docs or decisions; keep technical docs in `docs/` and enduring rules in `AGENTS.md`.
+- Orchestrator mode (running tiered Backlog tasks through subagents or swarm workers) lives in the `kubin-orchestrator` skill (`.agents/skills/kubin-orchestrator/SKILL.md`). Normal sessions are not orchestrators.
 - When starting a task, set its assignee to the agent doing the work (`@codex`, `@opencode`, `@claude` or `@agy`). These are Backlog labels, not routing.
 - Work the current milestone. Build only what it needs.
 - Commits: `feat:`, `fix:`, `chore:`, `docs:`, `build:`, `test:`, optional scope like `feat(cli):`. Short subject, no body, no trailers.

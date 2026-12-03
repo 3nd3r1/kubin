@@ -62,7 +62,7 @@ ingress:
 
 Make sure your ingress controller allows request bodies at least as large as `SERVER_MAX_UPLOAD_BYTES` (64 MiB by default; many controllers default to 1 MiB) and allows uploads to finish within `SERVER_UPLOAD_TIMEOUT` (5 minutes by default). Pass secret environment variables through an existing Kubernetes Secret with `existingSecret: my-secret` instead of plain values.
 
-`replicaCount` is capped at `1` because SQLite on a `ReadWriteOnce` PVC only supports one replica. One container handles far more than a team or a public instance needs ([capacity.md](capacity.md)), so Postgres and S3 wait until something there runs out (decision-12).
+`replicaCount` is capped at `1` because SQLite on a `ReadWriteOnce` PVC only supports one replica. One container handles far more than a team or a public instance needs ([capacity.md](capacity.md)), so Postgres and S3 wait until something there runs out.
 
 ## Behind a proxy
 

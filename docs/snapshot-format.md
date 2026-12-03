@@ -79,7 +79,7 @@ A snapshot link is effectively public, so the CLI removes credentials from every
 | Rule | What it does |
 |---|---|
 | `secret-data` | Core `Secret` objects keep the keys of `data` and `stringData`, with every value set to `""` |
-| `env-values` | Every `env` entry of every `containers`, `initContainers` and `ephemeralContainers` list, anywhere in an object, loses its `value`. `name` and `valueFrom` stay (decision-5). Turned off by `kubin create --keep-env-values` |
+| `env-values` | Every `env` entry of every `containers`, `initContainers` and `ephemeralContainers` list, anywhere in an object, loses its `value`. `name` and `valueFrom` stay. Turned off by `kubin create --keep-env-values` |
 | `last-applied-configuration` | The `kubectl.kubernetes.io/last-applied-configuration` annotation is parsed, the other rules are applied to it, and it is written back. If it can't be parsed it is removed |
 
 `secret-data` and `last-applied-configuration` always run. A reader shows a missing env value as redacted when `env-values` is listed, not as an empty string.

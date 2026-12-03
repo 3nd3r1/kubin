@@ -13,7 +13,7 @@ Kubin is a CLI and one server. The CLI packs a cluster into a tarball and upload
  browser ── https://kubin.you/s/7fK2q ─▶ └──────────────────────────────────┘
 ```
 
-The earlier design had seven services plus Kafka, ClickHouse and Redis. Why it changed: `backlog decision view decision-1` and `decision-2`.
+The earlier design had seven services plus Kafka, ClickHouse and Redis; it was simplified to one binary and one container so self-hosting needs only a single volume.
 
 ## Flow
 
@@ -84,7 +84,7 @@ The same image covers three setups:
 | docker compose | the same, written down as a file | kubin with SQLite and files in the volume |
 | Helm chart | Kubernetes shops | one replica, SQLite and files on a PVC, ingress |
 
-The public instance runs as one container on Coolify (decision-12). SQLite and a local directory limit an install to one replica, which is enough ([capacity.md](capacity.md)). Postgres and S3 come back when one node runs out, and then more replicas need both. Install steps and configuration are in [self-hosting.md](self-hosting.md).
+The public instance runs as one container on Coolify. SQLite and a local directory limit an install to one replica, which is enough ([capacity.md](capacity.md)). Postgres and S3 come back when one node runs out, and then more replicas need both. Install steps and configuration are in [self-hosting.md](self-hosting.md).
 
 ## Load
 
@@ -96,6 +96,6 @@ A queue would let the server answer before indexing finishes. It would not reduc
 
 A cluster dump can leak credentials.
 
-- Every object goes through `redact.Redactor` in the CLI, whichever collector produced it. Secret values are emptied with their keys kept, env var values are dropped (decision-5, `--keep-env-values` opts out), and the `last-applied-configuration` annotation gets the same treatment. The manifest lists the rules that ran. Details in [snapshot-format.md](snapshot-format.md#redaction).
+- Every object goes through `redact.Redactor` in the CLI, whichever collector produced it. Secret values are emptied with their keys kept, env var values are dropped (`--keep-env-values` opts out), and the `last-applied-configuration` annotation gets the same treatment. The manifest lists the rules that ran. Details in [snapshot-format.md](snapshot-format.md#redaction).
 - Logs, container args and ConfigMaps are not redacted.
 - Snapshot IDs are unguessable, since the link is the only access control until there is auth. Snapshots expire.

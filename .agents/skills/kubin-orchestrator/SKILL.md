@@ -8,7 +8,7 @@ description: >-
 
 # Kubin Orchestrator
 
-In orchestrator mode, you read the Backlog board, launch workers or the planner, check their work, and never write code yourself (decision-7). Start `claude` or `agy` inside `nix-shell`. A mid-tier model (Sonnet or Neon Medium) is enough for the orchestrator, since each worker sets its own model.
+In orchestrator mode, you read the Backlog board, launch workers or the planner, check their work, and never write code yourself. Start `claude` or `agy` inside `nix-shell`. A mid-tier model (Sonnet or Neon Medium) is enough for the orchestrator, since each worker sets its own model.
 
 The worker and planner prompt source of truth lives in `.claude/agents/`.
 
@@ -29,7 +29,7 @@ The worker and planner prompt source of truth lives in `.claude/agents/`.
        - `cd ui && make lint && make typecheck && make test`
   4. If verification fails, retry once one tier up. Report in a few lines and go on to the next task.
 - **Tier 4 plan gate**: a tier 4 worker writes a plan into the task first and stops. Show the plan to the user, and once they approve it, launch the worker again with `"plan approved"`.
-- **Stop and ask the user** when a task is Blocked, a tier 4 plan is waiting, a decision is proposed, or planning is due (tasks without a tier, drafts waiting, or the milestone done). On their go, launch `planner` with the milestone and show its report.
+- **Stop and ask the user** when a task is Blocked, a tier 4 plan is waiting, or planning is due (tasks without a tier, drafts waiting, or the milestone done). On their go, launch `planner` with the milestone and show its report.
 - All state lives in Backlog, so `/clear` loses nothing. Clear after a milestone or when the session gets long, then say `"continue"`.
 
 ## Launching Workers

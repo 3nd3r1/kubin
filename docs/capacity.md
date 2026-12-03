@@ -1,6 +1,6 @@
 # Capacity
 
-How much one kubin container handles, measured. decision-12 rests on these numbers: one node with SQLite and a local directory is enough for m-3 and the public instance, and Postgres and S3 wait until something here runs out.
+How much one kubin container handles, measured. One node with SQLite and a local directory is enough for the public instance, and Postgres and S3 wait until something here runs out.
 
 ## Setup
 

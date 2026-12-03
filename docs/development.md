@@ -36,5 +36,3 @@ backlog browser                     # same in a browser
 backlog task list -s "To Do" --plain
 backlog milestone list
 ```
-
-The direction is in `backlog doc view doc-1`. Decisions are in `backlog decision list`.

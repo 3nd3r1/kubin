@@ -44,7 +44,7 @@ The demo needs Docker, kind, kubectl, Go, and curl. It builds and starts Kubin, 
 
 ## What does not
 
-There is no authentication. See [the roadmap](backlog/docs/doc-1%20-%20Direction.md) for planned work and [self-hosting](docs/self-hosting.md) for running the server yourself.
+There is no authentication. See [self-hosting](docs/self-hosting.md) for running the server yourself.
 
 ## Development
 
