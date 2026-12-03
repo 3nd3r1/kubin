@@ -26,9 +26,23 @@ A 3-minute walkthrough on YouTube: [watch it here](https://www.youtube.com/watch
 curl -fsSL https://raw.githubusercontent.com/3nd3r1/kubin/main/install.sh | sh
 ```
 
-This installs the `kubin` CLI from the latest release into `/usr/local/bin` (set `KUBIN_INSTALL_DIR` to change it, `KUBIN_VERSION` to pin a version). The server image is `ghcr.io/3nd3r1/kubin`.
+This installs the `kubin` CLI from the latest release into `/usr/local/bin` (set `KUBIN_INSTALL_DIR` to change it, `KUBIN_VERSION` to pin a version). The server image is `ghcr.io/3nd3r1/kubin` (see [docs/self-hosting.md](docs/self-hosting.md)).
+
+## Usage
+
+```sh
+kubin create
+kubin delete <url>
+```
+
+- Captures cluster resources, events, and container logs. Kinds without RBAC access are skipped with a warning.
+- Secrets and container env var values are excluded.
+- Uploads to `https://kubin.ender.fi` by default (prompts before the first upload). Set `--server` or `KUBIN_SERVER` to use your own server.
+- Run `kubin create --help` for filtering, size limit, and expiry flags.
 
 ## Try it
+
+Run a local demo with a broken sample app (needs Docker, kind, kubectl, Go, and curl):
 
 ```sh
 git clone https://github.com/3nd3r1/kubin.git
@@ -36,15 +50,7 @@ cd kubin
 ./demo/run.sh
 ```
 
-The demo needs Docker, kind, kubectl, Go, and curl. It builds and starts Kubin, creates a local cluster with a broken checkout app, and runs `kubin create` for you. Open the URL printed by the script. Kubin listens on port 8080; set `KUBIN_PORT` to use another. To run `kubin create` yourself, use `./demo/setup.sh` instead: it does everything but the snapshot and prints the `export` line that puts `kubin` on your path. `k9s` comes with `nix-shell`. The cluster and server stay running until you remove them with the commands printed at the end.
-
-## What works
-
-`kubin create` captures namespaces, nodes, pods, workloads (Deployments, ReplicaSets, StatefulSets, DaemonSets, Jobs, CronJobs), Services, EndpointSlices, Ingresses, ConfigMaps, volumes and claims, events, and container logs. Kinds you have no RBAC for are skipped with a warning. With no `--server` and no `KUBIN_SERVER`, it uploads to the public instance at `https://kubin.ender.fi`: the first time it prints a summary of what was collected and asks `[y/N]` before uploading, remembering a yes in `<user config dir>/kubin/config.json` (delete that file to be asked again); in non-interactive shells pass `--yes` (which does not save the answer) or set `--server` / `KUBIN_SERVER`. `--namespace` and `--exclude-namespace` narrow the capture, `--no-logs` leaves logs out, `--context` picks the kubeconfig context, `--max-size` (64Mi by default) stops an oversized upload, and `--expire` sets how long the snapshot lives. `kubin delete <url>` removes a snapshot early using the delete token saved locally on upload. Secrets are not collected, and env var values stay out of the snapshot. The snapshot link opens a read-only page. It shows the problems first (pods that need attention, failing workloads, recent warning events), a sidebar with a list per kind and namespace, and detail pages with status, events, logs and YAML.
-
-## What does not
-
-There is no authentication. See [self-hosting](docs/self-hosting.md) for running the server yourself.
+This starts Kubin on port 8080 (`KUBIN_PORT` to override), creates a local kind cluster, and runs `kubin create`. Use `./demo/setup.sh` instead if you want to run `kubin create` yourself. Both scripts print cleanup commands at the end.
 
 ## Development
 
