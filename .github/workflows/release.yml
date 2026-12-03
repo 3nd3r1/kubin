@@ -1,19 +1,189 @@
 name: Release
+
 on:
   push:
-    tags: ["v*"]
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "cli/**"
+      - "server/**"
+      - "ui/**"
+      - "charts/**"
+      - "Dockerfile"
+      - ".goreleaser.yaml"
+      - "install.sh"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump level"
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
 
 permissions:
   contents: write
   packages: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.check.outputs.should_release }}
+      tag: ${{ steps.tag.outputs.tag }}
+      ref: ${{ steps.tag.outputs.ref }}
+    steps:
+      - name: Checkout repository
+        if: github.ref_type != 'tag'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Check whether to release
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "mode=tag" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          head_subject="$(git log -1 --pretty=%s)"
+          if [[ "${head_subject}" == chore\(release\):* ]]; then
+            echo "Skipping: HEAD is already a release commit (${head_subject})."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ -n "$(git tag --points-at HEAD --list 'v*')" ]]; then
+            echo "Skipping: HEAD is already tagged."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest_tag="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+          if [[ -n "${latest_tag}" && "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            changed="$(git diff --name-only "${latest_tag}..HEAD" -- cli server ui charts Dockerfile .goreleaser.yaml install.sh)"
+            if [[ -z "${changed}" ]]; then
+              echo "Skipping: no code or packaging changes since ${latest_tag}."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+          echo "mode=bump" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version, commit, and tag
+        id: tag
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        env:
+          BUMP_LEVEL: ${{ inputs.bump || 'patch' }}
+          PREPARE_MODE: ${{ steps.check.outputs.mode }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${PREPARE_MODE}" == "tag" ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "ref=${GITHUB_REF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          latest_tag="$(git tag -l 'v*' --sort=-v:refname | head -n 1 || true)"
+          export LATEST_TAG="${latest_tag}"
+
+          next_version="$(python3 - <<'PY'
+          import os, pathlib, re
+
+          chart_path = pathlib.Path("charts/kubin/Chart.yaml")
+          text = chart_path.read_text(encoding="utf-8")
+
+          tag = os.environ.get("LATEST_TAG", "").strip()
+          if tag.startswith("v"):
+              current = tag[1:]
+          else:
+              m = re.search(r'(?m)^version:\s*"?([0-9]+\.[0-9]+\.[0-9]+)"?\s*$', text)
+              current = m.group(1) if m else "0.0.0"
+
+          major, minor, patch = (int(part) for part in current.split("."))
+
+          bump = os.environ.get("BUMP_LEVEL", "patch")
+          if bump == "major":
+              major, minor, patch = major + 1, 0, 0
+          elif bump == "minor":
+              minor, patch = minor + 1, 0
+          elif bump == "patch":
+              patch += 1
+          else:
+              raise SystemExit(f"unsupported bump level: {bump}")
+
+          next_ver = f"{major}.{minor}.{patch}"
+
+          updated, count = re.subn(
+              r'(?m)^(version:\s*).*$',
+              rf'\g<1>{next_ver}',
+              text,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("failed to update version in charts/kubin/Chart.yaml")
+
+          updated, count = re.subn(
+              r'(?m)^(appVersion:\s*).*$',
+              rf'\g<1>"v{next_ver}"',
+              updated,
+              count=1,
+          )
+          if count != 1:
+              raise SystemExit("failed to update appVersion in charts/kubin/Chart.yaml")
+
+          chart_path.write_text(updated, encoding="utf-8")
+          print(next_ver)
+          PY
+          )"
+          next_tag="v${next_version}"
+
+          if git rev-parse -q --verify "refs/tags/${next_tag}" >/dev/null; then
+            echo "Error: tag ${next_tag} already exists." >&2
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add charts/kubin/Chart.yaml
+          git commit -m "chore(release): bump version to ${next_tag}"
+          git tag -a "${next_tag}" -m "${next_tag}"
+          git push --atomic origin HEAD:main "refs/tags/${next_tag}"
+
+          echo "tag=${next_tag}" >> "$GITHUB_OUTPUT"
+          echo "ref=refs/tags/${next_tag}" >> "$GITHUB_OUTPUT"
+
   cli:
+    name: Release CLI
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.prepare.outputs.ref }}
           fetch-depth: 0
+          fetch-tags: true
       - uses: actions/setup-go@v5
         with:
           go-version-file: cli/go.mod
@@ -26,9 +196,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   image:
+    name: Build & push image
+    needs: prepare
+    if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.ref }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -42,5 +217,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |
-            ghcr.io/3nd3r1/kubin:${{ github.ref_name }}
+            ghcr.io/3nd3r1/kubin:${{ needs.prepare.outputs.tag }}
             ghcr.io/3nd3r1/kubin:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
