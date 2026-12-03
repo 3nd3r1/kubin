@@ -53,12 +53,13 @@ func run() error {
 	}
 
 	snapshots := &snapshot.Service{
-		Store:       db,
-		Blobs:       blobs,
-		TempDir:     tmpDir,
-		MaxUnpacked: cfg.MaxUnpackedBytes,
-		DefaultTTL:  cfg.SnapshotTTL,
-		MaxTTL:      cfg.SnapshotMaxTTL,
+		Store:           db,
+		Blobs:           blobs,
+		TempDir:         tmpDir,
+		MaxUnpacked:     cfg.MaxUnpackedBytes,
+		MaxStorageBytes: cfg.MaxStorageBytes,
+		DefaultTTL:      cfg.SnapshotTTL,
+		MaxTTL:          cfg.SnapshotMaxTTL,
 	}
 
 	cleanupCtx, stopCleanup := context.WithCancel(ctx)

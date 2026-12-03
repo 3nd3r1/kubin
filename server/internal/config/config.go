@@ -49,7 +49,9 @@ type Config struct {
 	PublicURL        string        `envconfig:"SERVER_PUBLIC_URL"`
 	MaxUploadBytes   int64         `envconfig:"SERVER_MAX_UPLOAD_BYTES" default:"67108864"`
 	MaxUnpackedBytes int64         `envconfig:"SERVER_MAX_UNPACKED_BYTES" default:"1073741824"`
-	UploadTimeout    time.Duration `envconfig:"SERVER_UPLOAD_TIMEOUT" default:"5m"`
+	// MaxStorageBytes caps total stored blob bytes (tarballs and logs). Zero disables the limit.
+	MaxStorageBytes int64         `envconfig:"SERVER_MAX_STORAGE_BYTES" default:"0"`
+	UploadTimeout   time.Duration `envconfig:"SERVER_UPLOAD_TIMEOUT" default:"5m"`
 	// UploadRate is uploads per client IP per hour. Zero disables the limit.
 	UploadRate      int           `envconfig:"SERVER_UPLOAD_RATE" default:"30"`
 	UploadBurst     int           `envconfig:"SERVER_UPLOAD_BURST" default:"10"`
@@ -63,6 +65,9 @@ func Load() (Config, error) {
 	var cfg Config
 	if err := envconfig.Process("", &cfg); err != nil {
 		return Config{}, fmt.Errorf("read config: %w", err)
+	}
+	if cfg.MaxStorageBytes < 0 {
+		return Config{}, fmt.Errorf("SERVER_MAX_STORAGE_BYTES must be non-negative, got %d", cfg.MaxStorageBytes)
 	}
 	if cfg.SnapshotTTL <= 0 {
 		return Config{}, fmt.Errorf("SERVER_SNAPSHOT_TTL must be positive, got %s", cfg.SnapshotTTL)

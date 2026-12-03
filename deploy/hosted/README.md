@@ -28,6 +28,7 @@ Create a **Docker Image** application in Coolify:
 | `SERVER_TRUSTED_PROXIES` | `<coolify-proxy-cidr>` (typically `10.0.0.0/8,172.16.0.0/12`) | Lets upload rate limiting read client IPs from Traefik's `X-Forwarded-For` |
 | `SERVER_MAX_UPLOAD_BYTES` | `67108864` | 64 MiB compressed snapshot cap |
 | `SERVER_MAX_UNPACKED_BYTES` | `1073741824` | 1 GiB unpacked snapshot cap |
+| `SERVER_MAX_STORAGE_BYTES` | e.g. `21474836480` (20 GiB) | Cap on total stored blob bytes so upload bursts cannot fill the host volume (`0` disables) |
 | `SERVER_UPLOAD_RATE` | `30` | Uploads per client IP per hour |
 | `SERVER_UPLOAD_BURST` | `10` | Burst allowance |
 | `SERVER_UPLOAD_TIMEOUT` | `5m` | Read/write deadline for uploads |

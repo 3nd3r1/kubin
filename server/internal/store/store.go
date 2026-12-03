@@ -36,6 +36,9 @@ type Store interface {
 	// DeleteSnapshot removes a snapshot and its cascaded resources and logs.
 	// Deleting a snapshot that doesn't exist is not an error.
 	DeleteSnapshot(ctx context.Context, id string) error
+	// TotalStorageBytes returns the sum of tarball and logs blob bytes across
+	// all committed snapshots.
+	TotalStorageBytes(ctx context.Context) (int64, error)
 
 	Ping(ctx context.Context) error
 	Close() error
@@ -45,6 +48,11 @@ type Store interface {
 type SnapshotTx interface {
 	AddResource(ctx context.Context, r Resource) error
 	AddLog(ctx context.Context, l Log) error
+	// SetLogsSize records the total byte size of the snapshot's logs blob.
+	SetLogsSize(ctx context.Context, size int64) error
+	// TotalStorageBytes returns the sum of tarball and logs blob bytes across
+	// all snapshots visible in this transaction, including the one being written.
+	TotalStorageBytes(ctx context.Context) (int64, error)
 	Commit() error
 	// Rollback discards the snapshot. It is safe to call after Commit.
 	Rollback() error
@@ -61,6 +69,8 @@ type Snapshot struct {
 	// LogsBlobKey holds every log of the snapshot back to back. Empty for
 	// snapshots stored before logs were served.
 	LogsBlobKey string
+	// LogsSizeBytes is the size of the snapshot's logs blob in bytes.
+	LogsSizeBytes int64
 	// ExpiresAt is when the snapshot stops being served and becomes eligible
 	// for cleanup. Nil means it never expires (snapshots stored before expiry).
 	ExpiresAt *time.Time

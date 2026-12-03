@@ -14,10 +14,10 @@ func (s *SQL) GetSnapshot(ctx context.Context, id string) (Snapshot, error) {
 	var manifest string
 	var expiresAt sql.NullTime
 	err := s.db.QueryRowContext(ctx, `
-		SELECT id, uploaded_at, captured_at, format_version, manifest, blob_key, size_bytes, logs_blob_key, expires_at, delete_token_hash
+		SELECT id, uploaded_at, captured_at, format_version, manifest, blob_key, size_bytes, logs_blob_key, logs_size_bytes, expires_at, delete_token_hash
 		FROM snapshots WHERE id = $1`, id).
 		Scan(&snap.ID, &snap.UploadedAt, &snap.CapturedAt, &snap.FormatVersion, &manifest, &snap.BlobKey,
-			&snap.SizeBytes, &snap.LogsBlobKey, &expiresAt, &snap.DeleteTokenHash)
+			&snap.SizeBytes, &snap.LogsBlobKey, &snap.LogsSizeBytes, &expiresAt, &snap.DeleteTokenHash)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Snapshot{}, fmt.Errorf("snapshot %s: %w", id, ErrNotFound)
 	}
@@ -30,6 +30,20 @@ func (s *SQL) GetSnapshot(ctx context.Context, id string) (Snapshot, error) {
 		snap.ExpiresAt = &t
 	}
 	return snap, nil
+}
+
+func (s *SQL) TotalStorageBytes(ctx context.Context) (int64, error) {
+	return queryTotalStorageBytes(ctx, s.db)
+}
+
+type rowQuerier interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+func queryTotalStorageBytes(ctx context.Context, q rowQuerier) (int64, error) {
+	var total int64
+	err := q.QueryRowContext(ctx, `SELECT CAST(COALESCE(SUM(size_bytes + logs_size_bytes), 0) AS BIGINT) FROM snapshots`).Scan(&total)
+	return total, err
 }
 
 func (s *SQL) ListExpired(ctx context.Context, before time.Time, limit int) ([]ExpiredSnapshot, error) {

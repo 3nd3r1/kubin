@@ -13,6 +13,9 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.MaxUnpackedBytes != 1<<30 {
 		t.Errorf("MaxUnpackedBytes = %d, want %d", cfg.MaxUnpackedBytes, int64(1<<30))
 	}
+	if cfg.MaxStorageBytes != 0 {
+		t.Errorf("MaxStorageBytes = %d, want 0", cfg.MaxStorageBytes)
+	}
 	if cfg.UploadTimeout != 5*time.Minute {
 		t.Errorf("UploadTimeout = %v, want 5m", cfg.UploadTimeout)
 	}
@@ -69,6 +72,7 @@ func TestLoadExpiryValidation(t *testing.T) {
 		{"ttl above max ttl", map[string]string{"SERVER_SNAPSHOT_TTL": "48h", "SERVER_SNAPSHOT_MAX_TTL": "24h"}},
 		{"zero cleanup interval", map[string]string{"SERVER_CLEANUP_INTERVAL": "0s"}},
 		{"negative cleanup interval", map[string]string{"SERVER_CLEANUP_INTERVAL": "-5m"}},
+		{"negative max storage bytes", map[string]string{"SERVER_MAX_STORAGE_BYTES": "-1"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -79,5 +83,16 @@ func TestLoadExpiryValidation(t *testing.T) {
 				t.Fatalf("expected error for %s", tt.name)
 			}
 		})
+	}
+}
+
+func TestLoadMaxStorageBytes(t *testing.T) {
+	t.Setenv("SERVER_MAX_STORAGE_BYTES", "1073741824")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.MaxStorageBytes != 1<<30 {
+		t.Errorf("MaxStorageBytes = %d, want %d", cfg.MaxStorageBytes, int64(1<<30))
 	}
 }

@@ -26,6 +26,7 @@ persistence:
 env: {}
   # SERVER_PUBLIC_URL: https://kubin.example.com
   # SERVER_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12
+  # SERVER_MAX_STORAGE_BYTES: "8589934592"
   # SERVER_SNAPSHOT_TTL: 168h
   # LOG_LEVEL: info
 

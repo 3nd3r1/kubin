@@ -38,6 +38,16 @@ const (
 // ErrInvalidDeleteToken is returned when a delete request carries the wrong token.
 var ErrInvalidDeleteToken = errors.New("invalid delete token")
 
+// StorageFullError means storing the snapshot would exceed MaxStorageBytes. Its
+// message is safe to show to the client.
+type StorageFullError struct {
+	Limit int64
+}
+
+func (e *StorageFullError) Error() string {
+	return fmt.Sprintf("storage limit of %d bytes reached", e.Limit)
+}
+
 // UploadResult holds the details returned to the caller after storing a snapshot.
 type UploadResult struct {
 	ID          string
@@ -54,6 +64,9 @@ type Service struct {
 	// MaxUnpacked is the most an archive may unpack to. Zero means
 	// DefaultMaxUnpacked.
 	MaxUnpacked int64
+	// MaxStorageBytes caps total stored blob bytes (tarballs and logs). Zero
+	// disables the limit.
+	MaxStorageBytes int64
 	// DefaultTTL is used when Upload receives a zero ttl. Zero means DefaultTTL.
 	DefaultTTL time.Duration
 	// MaxTTL caps the ttl accepted by Upload. Zero means DefaultMaxTTL.
@@ -118,7 +131,8 @@ func (s *Service) now() time.Time {
 
 // Upload reads a snapshot tarball from r and stores it with the given ttl (or
 // DefaultTTL when ttl is zero). An *InvalidError means the upload was malformed,
-// a *TooLargeError means it unpacked past MaxUnpacked; errors from reading r are
+// a *TooLargeError means it unpacked past MaxUnpacked, and a *StorageFullError
+// means storing it would exceed MaxStorageBytes; errors from reading r are
 // returned as they are.
 func (s *Service) Upload(ctx context.Context, r io.Reader, ttl time.Duration) (UploadResult, error) {
 	if ttl == 0 {
@@ -151,6 +165,15 @@ func (s *Service) Upload(ctx context.Context, r io.Reader, ttl time.Duration) (U
 	size, err := io.Copy(f, r)
 	if err != nil {
 		return UploadResult{}, err
+	}
+	if s.MaxStorageBytes > 0 {
+		used, err := s.Store.TotalStorageBytes(ctx)
+		if err != nil {
+			return UploadResult{}, err
+		}
+		if size > s.MaxStorageBytes || used > s.MaxStorageBytes-size {
+			return UploadResult{}, &StorageFullError{Limit: s.MaxStorageBytes}
+		}
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return UploadResult{}, err
@@ -219,6 +242,19 @@ func (s *Service) Upload(ctx context.Context, r io.Reader, ttl time.Duration) (U
 				return UploadResult{}, err
 			}
 			logsSize += n
+		}
+	}
+
+	if err := tx.SetLogsSize(ctx, logsSize); err != nil {
+		return UploadResult{}, err
+	}
+	if s.MaxStorageBytes > 0 {
+		total, err := tx.TotalStorageBytes(ctx)
+		if err != nil {
+			return UploadResult{}, err
+		}
+		if total > s.MaxStorageBytes {
+			return UploadResult{}, &StorageFullError{Limit: s.MaxStorageBytes}
 		}
 	}
 

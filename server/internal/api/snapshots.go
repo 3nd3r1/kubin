@@ -62,6 +62,7 @@ func (h *handlers) createSnapshot(w http.ResponseWriter, r *http.Request) {
 
 	var tooBig *http.MaxBytesError
 	var unpackedTooBig *snapshot.TooLargeError
+	var storageFull *snapshot.StorageFullError
 	var inv *snapshot.InvalidError
 	switch {
 	case errors.As(err, &tooBig):
@@ -69,6 +70,9 @@ func (h *handlers) createSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.As(err, &unpackedTooBig):
 		writeError(w, http.StatusRequestEntityTooLarge, unpackedTooBig.Error())
+		return
+	case errors.As(err, &storageFull):
+		writeError(w, http.StatusInsufficientStorage, storageFull.Error())
 		return
 	case errors.As(err, &inv):
 		writeError(w, http.StatusBadRequest, "invalid snapshot: "+inv.Error())

@@ -113,10 +113,10 @@ func (s *SQL) BeginSnapshot(ctx context.Context, snap Snapshot) (SnapshotTx, err
 		expiresAt = sql.NullTime{Time: snap.ExpiresAt.UTC().Round(0), Valid: true}
 	}
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO snapshots (id, uploaded_at, captured_at, format_version, manifest, blob_key, size_bytes, logs_blob_key, expires_at, delete_token_hash)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		INSERT INTO snapshots (id, uploaded_at, captured_at, format_version, manifest, blob_key, size_bytes, logs_blob_key, logs_size_bytes, expires_at, delete_token_hash)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		snap.ID, snap.UploadedAt.UTC().Round(0), snap.CapturedAt.UTC().Round(0), snap.FormatVersion,
-		string(snap.Manifest), snap.BlobKey, snap.SizeBytes, snap.LogsBlobKey, expiresAt, snap.DeleteTokenHash)
+		string(snap.Manifest), snap.BlobKey, snap.SizeBytes, snap.LogsBlobKey, snap.LogsSizeBytes, expiresAt, snap.DeleteTokenHash)
 	if err != nil {
 		_ = tx.Rollback()
 		return nil, fmt.Errorf("insert snapshot: %w", err)
@@ -168,6 +168,18 @@ func (t *sqlSnapshotTx) AddResource(ctx context.Context, r Resource) error {
 		return fmt.Errorf("insert %s %s/%s: %w", r.Kind, r.Namespace, r.Name, err)
 	}
 	return nil
+}
+
+func (t *sqlSnapshotTx) SetLogsSize(ctx context.Context, size int64) error {
+	_, err := t.tx.ExecContext(ctx, `UPDATE snapshots SET logs_size_bytes = $1 WHERE id = $2`, size, t.id)
+	if err != nil {
+		return fmt.Errorf("update logs size: %w", err)
+	}
+	return nil
+}
+
+func (t *sqlSnapshotTx) TotalStorageBytes(ctx context.Context) (int64, error) {
+	return queryTotalStorageBytes(ctx, t.tx)
 }
 
 func (t *sqlSnapshotTx) Commit() error {

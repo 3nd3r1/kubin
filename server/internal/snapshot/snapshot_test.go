@@ -548,3 +548,151 @@ func TestRunCleanupStopsOnCancel(t *testing.T) {
 		t.Fatal("RunCleanup did not stop after context cancellation")
 	}
 }
+
+func TestUploadMaxStorageBytes(t *testing.T) {
+	e := newService(t)
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	e.svc.Now = func() time.Time { return now }
+
+	logBody := "line 1\nline 2\nline 3\n"
+	tarball := snapshottest.Tarball(t,
+		F{Name: "manifest.json", Body: snapshottest.Manifest},
+		F{Name: "resources/core/v1/Pod/default/web.json", Body: `{"kind":"Pod"}`},
+		F{Name: "logs/default/web/app.log", Body: logBody},
+	)
+	snapBytes := int64(len(tarball)) + int64(len(logBody))
+	e.svc.MaxStorageBytes = 2*snapBytes + 5
+
+	ctx := context.Background()
+	first, err := e.svc.Upload(ctx, bytes.NewReader(tarball), 2*time.Hour)
+	if err != nil {
+		t.Fatalf("first upload: %v", err)
+	}
+	second, err := e.svc.Upload(ctx, bytes.NewReader(tarball), time.Hour)
+	if err != nil {
+		t.Fatalf("second upload: %v", err)
+	}
+	if used, err := e.svc.Store.TotalStorageBytes(ctx); err != nil || used != 2*snapBytes {
+		t.Fatalf("TotalStorageBytes = (%d, %v), want (%d, nil)", used, err, 2*snapBytes)
+	}
+
+	// Third upload exceeds the cap and leaves no rows or blobs behind.
+	_, err = e.svc.Upload(ctx, bytes.NewReader(tarball), time.Hour)
+	var full *StorageFullError
+	if !errors.As(err, &full) {
+		t.Fatalf("third upload error = %v, want *StorageFullError", err)
+	}
+	if full.Limit != e.svc.MaxStorageBytes {
+		t.Errorf("StorageFullError.Limit = %d, want %d", full.Limit, e.svc.MaxStorageBytes)
+	}
+	if n := e.count(t, "snapshots"); n != 2 {
+		t.Errorf("snapshots = %d, want 2", n)
+	}
+	if files, _ := filepath.Glob(filepath.Join(e.blobDir, "snapshots", "*")); len(files) != 4 {
+		t.Errorf("blob files = %d, want 4", len(files))
+	}
+
+	// Owner DELETE frees exact bytes so a new upload succeeds.
+	if err := e.svc.Delete(ctx, first.ID, first.DeleteToken); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if used, err := e.svc.Store.TotalStorageBytes(ctx); err != nil || used != snapBytes {
+		t.Fatalf("TotalStorageBytes after Delete = (%d, %v), want (%d, nil)", used, err, snapBytes)
+	}
+	third, err := e.svc.Upload(ctx, bytes.NewReader(tarball), 5*time.Hour)
+	if err != nil {
+		t.Fatalf("upload after Delete: %v", err)
+	}
+	if third.ID == "" {
+		t.Fatal("expected snapshot ID")
+	}
+
+	// Cap is full again until expiry cleanup removes the second snapshot.
+	if _, err := e.svc.Upload(ctx, bytes.NewReader(tarball), time.Hour); !errors.As(err, &full) {
+		t.Fatalf("upload when full again = %v, want *StorageFullError", err)
+	}
+	now = now.Add(90 * time.Minute)
+	deleted, err := e.svc.DeleteExpired(ctx)
+	if err != nil || deleted != 1 {
+		t.Fatalf("DeleteExpired = (%d, %v), want (1, nil)", deleted, err)
+	}
+	if _, err := e.svc.Store.GetSnapshot(ctx, second.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("second snapshot should be expired and deleted, got %v", err)
+	}
+	if used, err := e.svc.Store.TotalStorageBytes(ctx); err != nil || used != snapBytes {
+		t.Fatalf("TotalStorageBytes after DeleteExpired = (%d, %v), want (%d, nil)", used, err, snapBytes)
+	}
+	if _, err := e.svc.Upload(ctx, bytes.NewReader(tarball), time.Hour); err != nil {
+		t.Fatalf("upload after DeleteExpired: %v", err)
+	}
+}
+
+func TestUploadMaxStorageBytesCountsLogsBlob(t *testing.T) {
+	e := newService(t)
+	// Highly compressible log: tarball is small, extracted logs blob is 20 KiB.
+	logBody := strings.Repeat("log line\n", 2048)
+	tarball := snapshottest.Tarball(t,
+		F{Name: "manifest.json", Body: snapshottest.Manifest},
+		F{Name: "logs/default/web/app.log", Body: logBody},
+	)
+	if int64(len(tarball)) >= int64(len(logBody)) {
+		t.Fatalf("expected compressed tarball (%d) < log body (%d)", len(tarball), len(logBody))
+	}
+	// Cap fits the compressed tarball alone, but not tarball + extracted logs blob.
+	e.svc.MaxStorageBytes = int64(len(tarball)) + 100
+
+	_, err := e.svc.Upload(context.Background(), bytes.NewReader(tarball), time.Hour)
+	var full *StorageFullError
+	if !errors.As(err, &full) {
+		t.Fatalf("upload error = %v, want *StorageFullError", err)
+	}
+	e.assertEmpty(t)
+}
+
+func TestUploadMaxStorageBytesConcurrent(t *testing.T) {
+	e := newService(t)
+	logBody := "hello logs\n"
+	tarball := snapshottest.Tarball(t,
+		F{Name: "manifest.json", Body: snapshottest.Manifest},
+		F{Name: "logs/default/web/app.log", Body: logBody},
+	)
+	snapBytes := int64(len(tarball)) + int64(len(logBody))
+	e.svc.MaxStorageBytes = 2*snapBytes + 10
+
+	const workers = 6
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := e.svc.Upload(context.Background(), bytes.NewReader(tarball), time.Hour)
+			errs <- err
+		}()
+	}
+	wg.Wait()
+	close(errs)
+
+	var okCount, fullCount int
+	for err := range errs {
+		var full *StorageFullError
+		switch {
+		case err == nil:
+			okCount++
+		case errors.As(err, &full):
+			fullCount++
+		default:
+			t.Fatalf("unexpected error: %v", err)
+		}
+	}
+	if okCount != 2 || fullCount != workers-2 {
+		t.Fatalf("concurrent uploads: ok=%d full=%d, want ok=2 full=%d", okCount, fullCount, workers-2)
+	}
+	used, err := e.svc.Store.TotalStorageBytes(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used != 2*snapBytes {
+		t.Errorf("TotalStorageBytes = %d, want %d", used, 2*snapBytes)
+	}
+}

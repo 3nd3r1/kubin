@@ -483,3 +483,102 @@ func TestDeleteSnapshotCascadesAndIsIdempotent(t *testing.T) {
 		t.Errorf("second DeleteSnapshot = %v, want nil", err)
 	}
 }
+
+func TestTotalStorageBytes(t *testing.T) {
+	ctx := context.Background()
+	s, _ := openTest(t)
+
+	got, err := s.TotalStorageBytes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != 0 {
+		t.Fatalf("empty TotalStorageBytes = %d, want 0", got)
+	}
+
+	snapA := testSnapshot("a")
+	snapA.SizeBytes = 100
+	tx, err := s.BeginSnapshot(ctx, snapA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.SetLogsSize(ctx, 250); err != nil {
+		t.Fatal(err)
+	}
+	inTx, err := tx.TotalStorageBytes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inTx != 350 {
+		t.Fatalf("in-tx TotalStorageBytes = %d, want 350", inTx)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+
+	stored, err := s.GetSnapshot(ctx, "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.LogsSizeBytes != 250 {
+		t.Errorf("LogsSizeBytes = %d, want 250", stored.LogsSizeBytes)
+	}
+
+	// Rolled-back snapshot must not change total storage.
+	snapB := testSnapshot("b")
+	snapB.SizeBytes = 50
+	tx, err = s.BeginSnapshot(ctx, snapB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.SetLogsSize(ctx, 75); err != nil {
+		t.Fatal(err)
+	}
+	inTx, err = tx.TotalStorageBytes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inTx != 475 {
+		t.Fatalf("in-tx TotalStorageBytes with uncommitted b = %d, want 475", inTx)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err = s.TotalStorageBytes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != 350 {
+		t.Fatalf("TotalStorageBytes after rollback = %d, want 350", got)
+	}
+
+	// Commit another snapshot and verify deletions decrease the total accurately.
+	snapC := testSnapshot("c")
+	snapC.SizeBytes = 40
+	snapC.LogsSizeBytes = 60
+	tx, err = s.BeginSnapshot(ctx, snapC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = s.TotalStorageBytes(ctx); err != nil || got != 450 {
+		t.Fatalf("TotalStorageBytes with a+c = (%d, %v), want (450, nil)", got, err)
+	}
+
+	if err := s.DeleteSnapshot(ctx, "a"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = s.TotalStorageBytes(ctx); err != nil || got != 100 {
+		t.Fatalf("TotalStorageBytes after deleting a = (%d, %v), want (100, nil)", got, err)
+	}
+
+	if err := s.DeleteSnapshot(ctx, "c"); err != nil {
+		t.Fatal(err)
+	}
+	if got, err = s.TotalStorageBytes(ctx); err != nil || got != 0 {
+		t.Fatalf("TotalStorageBytes after deleting all = (%d, %v), want (0, nil)", got, err)
+	}
+}

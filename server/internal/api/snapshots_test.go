@@ -508,3 +508,77 @@ func TestDeleteSnapshot(t *testing.T) {
 		t.Errorf("second DELETE: got %d, want 404", rec.Code)
 	}
 }
+
+func TestUploadStorageLimitHTTP(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.OpenSQLite(context.Background(), filepath.Join(dir, "kubin.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	blobs, err := blob.NewFS(filepath.Join(dir, "blobs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	fixture := snapshottest.Fixture(t)
+	// Room for one fixture snapshot (tarball + its logs), not two.
+	svc := &snapshot.Service{
+		Store:           st,
+		Blobs:           blobs,
+		TempDir:         t.TempDir(),
+		MaxStorageBytes: int64(len(fixture)) * 2,
+	}
+	r := NewRouter(Options{
+		Log:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Snapshots:      svc,
+		Store:          st,
+		Logs:           blobs,
+		MaxUploadBytes: 1 << 20,
+	})
+
+	// First upload succeeds and reveals exact stored bytes; tighten cap to fit only one.
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/snapshots", bytes.NewReader(fixture)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("first upload: got %d %s, want 201", rec.Code, rec.Body.String())
+	}
+	var first uploadResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &first); err != nil {
+		t.Fatal(err)
+	}
+	used, err := st.TotalStorageBytes(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.MaxStorageBytes = used + used/2
+
+	// Second upload hits 507 Insufficient Storage.
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/snapshots", bytes.NewReader(fixture)))
+	if rec.Code != http.StatusInsufficientStorage {
+		t.Fatalf("second upload: got %d %s, want 507", rec.Code, rec.Body.String())
+	}
+	var errResp errorResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &errResp); err != nil {
+		t.Fatalf("error body %q: %v", rec.Body.String(), err)
+	}
+	if !strings.Contains(errResp.Error, "storage limit") {
+		t.Errorf("error = %q, want mention of storage limit", errResp.Error)
+	}
+
+	// Deleting the first snapshot frees space so the next upload succeeds.
+	delReq := httptest.NewRequest(http.MethodDelete, "/api/v1/snapshots/"+first.ID, nil)
+	delReq.Header.Set("Authorization", "Bearer "+first.DeleteToken)
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, delReq)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE: got %d %s, want 204", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/snapshots", bytes.NewReader(fixture)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("upload after DELETE: got %d %s, want 201", rec.Code, rec.Body.String())
+	}
+}
