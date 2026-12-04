@@ -26,7 +26,13 @@ A 3-minute walkthrough on YouTube: [watch it here](https://www.youtube.com/watch
 curl -fsSL https://raw.githubusercontent.com/3nd3r1/kubin/main/install.sh | sh
 ```
 
-This installs the `kubin` CLI from the latest release into `/usr/local/bin` (set `KUBIN_INSTALL_DIR` to change it, `KUBIN_VERSION` to pin a version). The server image is `ghcr.io/3nd3r1/kubin` (see [docs/self-hosting.md](docs/self-hosting.md)).
+This installs the `kubin` CLI from the latest release into `/usr/local/bin` (set `KUBIN_INSTALL_DIR` to change it, `KUBIN_VERSION` to pin a version). Or run it directly with Nix:
+
+```sh
+nix run github:3nd3r1/kubin -- create
+```
+
+The server image is `ghcr.io/3nd3r1/kubin` (see [docs/self-hosting.md](docs/self-hosting.md)).
 
 ## Usage
 
