@@ -1,5 +1,6 @@
 import { Link, useParams } from "react-router";
 
+import { formatAnnotationSize, partitionAnnotations } from "@/lib/annotations";
 import { getResource } from "@/lib/api";
 import type { ObjectMeta } from "@/lib/k8s";
 import { resolveSegment } from "@/lib/kinds";
@@ -53,7 +54,6 @@ export function ResourcePage() {
     const obj = state.data;
     const meta = obj.metadata ?? {};
     const labels = Object.entries(meta.labels ?? {});
-    const annotations = Object.entries(meta.annotations ?? {});
     return (
         <div className="space-y-6">
             <Link
@@ -89,7 +89,7 @@ export function ResourcePage() {
             </div>
 
             <Pairs id="labels" title="Labels" entries={labels} />
-            <Pairs id="annotations" title="Annotations" entries={annotations} />
+            <Annotations annotations={meta.annotations} />
 
             <RelatedResources snapshot={snapshot} object={{ ...obj, kind }} />
 
@@ -153,6 +153,55 @@ function Pairs({
                     </Badge>
                 ))}
             </div>
+        </section>
+    );
+}
+
+function Annotations({
+    annotations,
+}: {
+    annotations?: Record<string, string>;
+}) {
+    const { inline, collapsed } = partitionAnnotations(annotations);
+    if (inline.length === 0 && collapsed.length === 0) return null;
+    return (
+        <section aria-labelledby="annotations" className="space-y-2">
+            <h3 id="annotations" className="text-lg font-semibold">
+                Annotations
+            </h3>
+            {inline.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                    {inline.map(([k, v]) => (
+                        <Badge
+                            key={k}
+                            variant="secondary"
+                            className="max-w-full font-mono break-all whitespace-normal"
+                        >
+                            {k}={v}
+                        </Badge>
+                    ))}
+                </div>
+            )}
+            {collapsed.length > 0 && (
+                <div className="space-y-1.5">
+                    {collapsed.map(([k, v]) => (
+                        <details
+                            key={k}
+                            className="rounded border px-3 py-1.5 text-xs"
+                        >
+                            <summary className="flex cursor-pointer items-center justify-between gap-2 font-mono select-none">
+                                <span className="truncate">{k}</span>
+                                <span className="text-muted-foreground shrink-0 tabular-nums">
+                                    {formatAnnotationSize(v)}
+                                </span>
+                            </summary>
+                            <pre className="bg-muted/50 mt-2 max-h-64 overflow-auto rounded p-2 font-mono text-xs break-all whitespace-pre-wrap">
+                                {v}
+                            </pre>
+                        </details>
+                    ))}
+                </div>
+            )}
         </section>
     );
 }
