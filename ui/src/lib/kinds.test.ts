@@ -40,6 +40,23 @@ describe("groupKinds", () => {
     it("matches the core group by 'core', not an empty string", () => {
         expect(groupKinds([c("", "Pod")])[0].title).toBe("Other");
     });
+
+    it("keeps zero-count kinds alongside cluster-scoped counts when filtered", () => {
+        const got = groupKinds([
+            c("core", "Node", 3),
+            c("core", "PersistentVolume", 2),
+            c("apps", "Deployment", 0),
+            c("core", "Pod", 1),
+        ]);
+        expect(
+            got.flatMap((s) => s.items.map((i) => [i.segment, i.count]))
+        ).toEqual([
+            ["pods", 1],
+            ["deployments", 0],
+            ["persistentvolumes", 2],
+            ["nodes", 3],
+        ]);
+    });
 });
 
 describe("resolveSegment", () => {

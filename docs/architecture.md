@@ -58,7 +58,7 @@ One Go binary with chi. The parts the old design made into services are packages
 ```
 POST   /api/v1/snapshots?expires_in=                   upload tarball, returns {id, url, expires_at, delete_token}
 DELETE /api/v1/snapshots/{id}                          delete with Authorization: Bearer <delete_token> (204)
-GET    /api/v1/snapshots/{id}                          manifest, counts and expires_at
+GET    /api/v1/snapshots/{id}?namespace=               manifest, counts (scoped to namespace if set) and expires_at
 GET    /api/v1/snapshots/{id}/resources?kind=&namespace= list
 GET    /api/v1/snapshots/{id}/resources/{kind}/{ns}/{name}
 GET    /api/v1/snapshots/{id}/logs/{ns}/{pod}/{container}?previous=true&q=   text/plain, q filters lines

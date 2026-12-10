@@ -66,3 +66,23 @@ describe("api error mapping", () => {
         await expect(getSnapshot("snap-1")).rejects.toThrow("internal error");
     });
 });
+
+describe("getSnapshot namespace filter", () => {
+    it("omits namespace query param when unfiltered", async () => {
+        const fn = mockFetch(200, { id: "snap-1", counts: [] });
+        await getSnapshot("snap-1");
+        expect(fn).toHaveBeenCalledWith(
+            "/api/v1/snapshots/snap-1",
+            expect.any(Object)
+        );
+    });
+
+    it("passes encoded namespace query param when filtered", async () => {
+        const fn = mockFetch(200, { id: "snap-1", counts: [] });
+        await getSnapshot("snap-1", undefined, "kube-system");
+        expect(fn).toHaveBeenCalledWith(
+            "/api/v1/snapshots/snap-1?namespace=kube-system",
+            expect.any(Object)
+        );
+    });
+});

@@ -9,7 +9,7 @@ import {
 
 import { getSnapshot, listResources } from "@/lib/api";
 import { groupKinds } from "@/lib/kinds";
-import { formatExpiry, kindPath, nsParam } from "@/lib/snapshot";
+import { formatExpiry, kindPath, nsParam, selectCounts } from "@/lib/snapshot";
 import { useFetch } from "@/lib/use-fetch";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +23,10 @@ export function SnapshotLayout() {
     const { search } = useLocation();
     const ns = nsParam(search);
     const state = useFetch((signal) => getSnapshot(id, signal), [id]);
+    const filtered = useFetch(
+        (signal) => (ns ? getSnapshot(id, signal, ns) : Promise.resolve(null)),
+        [id, ns]
+    );
 
     switch (state.status) {
         case "loading":
@@ -41,6 +45,13 @@ export function SnapshotLayout() {
     }
 
     const snapshot = state.data;
+    const counts = selectCounts(
+        snapshot.counts,
+        ns,
+        filtered.status === "ok" && filtered.data ? filtered.data.counts : null
+    );
+    const activeSnapshot =
+        counts === snapshot.counts ? snapshot : { ...snapshot, counts };
     const { cluster, created_at } = snapshot.manifest;
     const expiry = formatExpiry(snapshot.expires_at);
     return (
@@ -73,7 +84,7 @@ export function SnapshotLayout() {
                 <aside className="shrink-0 space-y-4 md:w-56">
                     <NamespaceSelect id={snapshot.id} ns={ns} />
                     <nav aria-label="Kinds" className="space-y-4">
-                        {groupKinds(snapshot.counts).map((s) => (
+                        {groupKinds(counts).map((s) => (
                             <div key={s.title}>
                                 <h2 className="text-muted-foreground mb-1 px-2 text-xs font-medium uppercase">
                                     {s.title}
@@ -91,6 +102,9 @@ export function SnapshotLayout() {
                                         className={({ isActive }) =>
                                             cn(
                                                 "hover:bg-muted flex justify-between rounded px-2 py-1 text-sm",
+                                                i.count === 0 &&
+                                                    !isActive &&
+                                                    "text-muted-foreground",
                                                 isActive &&
                                                     "bg-muted font-medium"
                                             )
@@ -107,7 +121,7 @@ export function SnapshotLayout() {
                     </nav>
                 </aside>
                 <div className="min-w-0 flex-1">
-                    <Outlet context={snapshot} />
+                    <Outlet context={activeSnapshot} />
                 </div>
             </div>
         </div>

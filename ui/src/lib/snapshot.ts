@@ -1,6 +1,6 @@
 import { useOutletContext } from "react-router";
 
-import type { Snapshot } from "./api";
+import type { KindCount, Snapshot } from "./api";
 
 /** The snapshot loaded by SnapshotLayout, for pages under /s/:id. */
 export function useSnapshot(): Snapshot {
@@ -14,6 +14,18 @@ export function podPath(id: string, p: { namespace: string; name: string }) {
 /** The namespace filter in the URL: `?ns=`. Empty means all namespaces. */
 export function nsParam(search: string | URLSearchParams): string {
     return new URLSearchParams(search).get("ns") ?? "";
+}
+
+/**
+ * Picks the kind counts to display: namespace-filtered counts when a filter is
+ * active and loaded, otherwise the snapshot's cluster-wide counts.
+ */
+export function selectCounts(
+    clusterWide: KindCount[],
+    ns: string,
+    filtered: KindCount[] | null
+): KindCount[] {
+    return ns && filtered ? filtered : clusterWide;
 }
 
 function withNs(path: string, ns: string) {

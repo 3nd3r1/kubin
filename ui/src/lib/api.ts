@@ -58,11 +58,13 @@ async function getJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
     return resp.json() as Promise<T>;
 }
 
-export function getSnapshot(id: string, signal?: AbortSignal) {
-    return getJSON<Snapshot>(
-        `/api/v1/snapshots/${encodeURIComponent(id)}`,
-        signal
-    );
+export function getSnapshot(
+    id: string,
+    signal?: AbortSignal,
+    namespace?: string
+) {
+    const q = namespace ? `?namespace=${encodeURIComponent(namespace)}` : "";
+    return getJSON<Snapshot>(`${snapshotPath(id)}${q}`, signal);
 }
 
 export type ResourceItem<T = unknown> = {

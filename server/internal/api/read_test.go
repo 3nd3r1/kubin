@@ -79,6 +79,31 @@ func TestGetSnapshot(t *testing.T) {
 	}
 }
 
+func TestGetSnapshotNamespaceCounts(t *testing.T) {
+	s, id := withFixture(t)
+	for _, tt := range []struct {
+		query string
+		want  []kindCount
+	}{
+		{"", []kindCount{{"core", "v1", "Namespace", 2}, {"core", "v1", "Pod", 2}}},
+		{"?namespace=default", []kindCount{{"core", "v1", "Namespace", 2}, {"core", "v1", "Pod", 1}}},
+		{"?namespace=kube-system", []kindCount{{"core", "v1", "Namespace", 2}, {"core", "v1", "Pod", 1}}},
+		{"?namespace=missing", []kindCount{{"core", "v1", "Namespace", 2}, {"core", "v1", "Pod", 0}}},
+	} {
+		status, body := s.get(t, "/api/v1/snapshots/"+id+tt.query)
+		if status != http.StatusOK {
+			t.Fatalf("%s: got %d %s", tt.query, status, body)
+		}
+		var got snapshotResponse
+		if err := json.Unmarshal(body, &got); err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Counts) != len(tt.want) || got.Counts[0] != tt.want[0] || got.Counts[1] != tt.want[1] {
+			t.Errorf("%s: counts %+v, want %+v", tt.query, got.Counts, tt.want)
+		}
+	}
+}
+
 func TestListResources(t *testing.T) {
 	s, id := withFixture(t)
 	for _, tt := range []struct {

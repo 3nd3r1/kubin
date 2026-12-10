@@ -19,7 +19,7 @@ const clusterScoped = "_cluster"
 // Reader reads stored snapshots. store.Store implements it.
 type Reader interface {
 	GetSnapshot(ctx context.Context, id string) (store.Snapshot, error)
-	CountResources(ctx context.Context, id string) ([]store.KindCount, error)
+	CountResources(ctx context.Context, id, namespace string) ([]store.KindCount, error)
 	ListResources(ctx context.Context, id string, f store.Filter) ([]store.Resource, error)
 	GetResource(ctx context.Context, id string, k store.Key) (store.Resource, error)
 	GetLog(ctx context.Context, id string, k store.LogKey) (store.Log, error)
@@ -79,7 +79,7 @@ func (h *handlers) getSnapshot(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	counts, err := h.opts.Store.CountResources(r.Context(), snap.ID)
+	counts, err := h.opts.Store.CountResources(r.Context(), snap.ID, r.URL.Query().Get("namespace"))
 	if err != nil {
 		h.serverError(w, "count resources", err)
 		return

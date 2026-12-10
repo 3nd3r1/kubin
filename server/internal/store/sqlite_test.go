@@ -152,16 +152,34 @@ func TestReads(t *testing.T) {
 		t.Errorf("GetSnapshot(missing) = %v, want ErrNotFound", err)
 	}
 
-	counts, err := s.CountResources(ctx, "snap")
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []KindCount{
-		{"core", "v1", "Event", 1}, {"core", "v1", "Namespace", 1}, {"core", "v1", "Pod", 3},
-		{"events.k8s.io", "v1", "Event", 1},
-	}
-	if fmt.Sprint(counts) != fmt.Sprint(want) {
-		t.Errorf("CountResources = %v, want %v", counts, want)
+	for _, tt := range []struct {
+		ns   string
+		want []KindCount
+	}{
+		{"", []KindCount{
+			{"core", "v1", "Event", 1}, {"core", "v1", "Namespace", 1}, {"core", "v1", "Pod", 3},
+			{"events.k8s.io", "v1", "Event", 1},
+		}},
+		{"default", []KindCount{
+			{"core", "v1", "Event", 1}, {"core", "v1", "Namespace", 1}, {"core", "v1", "Pod", 2},
+			{"events.k8s.io", "v1", "Event", 1},
+		}},
+		{"other", []KindCount{
+			{"core", "v1", "Event", 0}, {"core", "v1", "Namespace", 1}, {"core", "v1", "Pod", 1},
+			{"events.k8s.io", "v1", "Event", 0},
+		}},
+		{"empty", []KindCount{
+			{"core", "v1", "Event", 0}, {"core", "v1", "Namespace", 1}, {"core", "v1", "Pod", 0},
+			{"events.k8s.io", "v1", "Event", 0},
+		}},
+	} {
+		counts, err := s.CountResources(ctx, "snap", tt.ns)
+		if err != nil {
+			t.Fatalf("CountResources(%q): %v", tt.ns, err)
+		}
+		if fmt.Sprint(counts) != fmt.Sprint(tt.want) {
+			t.Errorf("CountResources(%q) = %v, want %v", tt.ns, counts, tt.want)
+		}
 	}
 
 	names := func(f Filter) string {

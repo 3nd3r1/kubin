@@ -68,12 +68,25 @@ func (s *SQL) ListExpired(ctx context.Context, before time.Time, limit int) ([]E
 	return out, rows.Err()
 }
 
-func (s *SQL) CountResources(ctx context.Context, id string) ([]KindCount, error) {
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT api_group, api_version, kind, COUNT(*)
-		FROM resources WHERE snapshot_id = $1
-		GROUP BY api_group, api_version, kind
-		ORDER BY api_group, api_version, kind`, id)
+func (s *SQL) CountResources(ctx context.Context, id, namespace string) ([]KindCount, error) {
+	var (
+		rows *sql.Rows
+		err  error
+	)
+	if namespace == "" {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT api_group, api_version, kind, COUNT(*)
+			FROM resources WHERE snapshot_id = $1
+			GROUP BY api_group, api_version, kind
+			ORDER BY api_group, api_version, kind`, id)
+	} else {
+		rows, err = s.db.QueryContext(ctx, `
+			SELECT api_group, api_version, kind,
+			       COUNT(CASE WHEN namespace = '' OR namespace = $2 THEN 1 END)
+			FROM resources WHERE snapshot_id = $1
+			GROUP BY api_group, api_version, kind
+			ORDER BY api_group, api_version, kind`, id, namespace)
+	}
 	if err != nil {
 		return nil, err
 	}

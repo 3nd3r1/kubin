@@ -20,8 +20,10 @@ type Store interface {
 
 	GetSnapshot(ctx context.Context, id string) (Snapshot, error)
 	// CountResources counts what was indexed per kind, sorted by group,
-	// version, kind.
-	CountResources(ctx context.Context, id string) ([]KindCount, error)
+	// version, kind. When namespace is non-empty, namespaced resources are
+	// counted only in that namespace while cluster-scoped resources keep
+	// their cluster-wide counts.
+	CountResources(ctx context.Context, id, namespace string) ([]KindCount, error)
 	// ListResources returns a snapshot's resources sorted by group, version,
 	// kind, namespace, name. It doesn't check that the snapshot exists.
 	ListResources(ctx context.Context, id string, f Filter) ([]Resource, error)
