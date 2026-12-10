@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { KindCount } from "./api";
-import { formatExpiry, selectCounts } from "./snapshot";
+import {
+    DEFAULT_TITLE,
+    formatExpiry,
+    selectCounts,
+    snapshotTitle,
+} from "./snapshot";
 
 const NOW = new Date("2026-11-25T12:00:00Z");
 
@@ -64,5 +69,23 @@ describe("selectCounts", () => {
 
     it("falls back to cluster-wide counts while filtered counts are loading", () => {
         expect(selectCounts(clusterWide, "default", null)).toBe(clusterWide);
+    });
+});
+
+describe("snapshotTitle", () => {
+    it("uses cluster name when present", () => {
+        expect(snapshotTitle({ name: "kind-kubin-demo", context: "ctx" })).toBe(
+            "kind-kubin-demo · Kubin snapshot"
+        );
+    });
+
+    it("falls back to context when cluster name is blank", () => {
+        expect(snapshotTitle({ name: "  ", context: "prod-eu" })).toBe(
+            "prod-eu · Kubin snapshot"
+        );
+    });
+
+    it("falls back to the default title when both are empty", () => {
+        expect(snapshotTitle({ name: "", context: "" })).toBe(DEFAULT_TITLE);
     });
 });

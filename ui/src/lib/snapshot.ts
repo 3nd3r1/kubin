@@ -16,6 +16,17 @@ export function nsParam(search: string | URLSearchParams): string {
     return new URLSearchParams(search).get("ns") ?? "";
 }
 
+export const DEFAULT_TITLE = "Kubin · Share a Kubernetes cluster as a link";
+
+/** Browser tab title for a snapshot page, falling back to the default title. */
+export function snapshotTitle(cluster: {
+    name: string;
+    context: string;
+}): string {
+    const name = cluster.name.trim() || cluster.context.trim();
+    return name ? `${name} · Kubin snapshot` : DEFAULT_TITLE;
+}
+
 /**
  * Picks the kind counts to display: namespace-filtered counts when a filter is
  * active and loaded, otherwise the snapshot's cluster-wide counts.

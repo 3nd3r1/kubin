@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import {
     Link,
     NavLink,
@@ -9,7 +11,14 @@ import {
 
 import { getSnapshot, listResources } from "@/lib/api";
 import { groupKinds } from "@/lib/kinds";
-import { formatExpiry, kindPath, nsParam, selectCounts } from "@/lib/snapshot";
+import {
+    DEFAULT_TITLE,
+    formatExpiry,
+    kindPath,
+    nsParam,
+    selectCounts,
+    snapshotTitle,
+} from "@/lib/snapshot";
 import { useFetch } from "@/lib/use-fetch";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +36,16 @@ export function SnapshotLayout() {
         (signal) => (ns ? getSnapshot(id, signal, ns) : Promise.resolve(null)),
         [id, ns]
     );
+    const clusterInfo =
+        state.status === "ok" ? state.data.manifest.cluster : null;
+    useEffect(() => {
+        document.title = clusterInfo
+            ? snapshotTitle(clusterInfo)
+            : DEFAULT_TITLE;
+        return () => {
+            document.title = DEFAULT_TITLE;
+        };
+    }, [clusterInfo]);
 
     switch (state.status) {
         case "loading":

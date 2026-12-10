@@ -4,8 +4,11 @@ package web
 
 import (
 	"bytes"
+	"context"
 	"embed"
+	"encoding/json"
 	"errors"
+	"html"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -13,6 +16,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/3nd3r1/kubin/server/internal/store"
 )
 
 //go:embed all:dist
@@ -33,29 +38,50 @@ const (
 	noIndexHeader = "noindex, nofollow, noarchive"
 )
 
-// Placeholders in index.html for the link preview tags, which need absolute
-// URLs: the instance's public address and the address of the page itself.
+// Placeholders and default title in index.html for link preview tags.
 var (
-	originMark = []byte("__KUBIN_ORIGIN__")
-	urlMark    = []byte("__KUBIN_URL__")
+	originMark   = []byte("__KUBIN_ORIGIN__")
+	urlMark      = []byte("__KUBIN_URL__")
+	defaultTitle = []byte("Kubin · Share a Kubernetes cluster as a link")
 )
+
+var singleLine = strings.NewReplacer("\r", " ", "\n", " ")
 
 // safeURL holds what may be written into the HTML unescaped. A Host header
 // can't carry quotes or angle brackets, but this doesn't rely on that.
 var safeURL = regexp.MustCompile(`^https?://[A-Za-z0-9.:\[\]_-]+$`)
 
+// SnapshotGetter loads a snapshot by ID. store.Store implements it.
+type SnapshotGetter interface {
+	GetSnapshot(ctx context.Context, id string) (store.Snapshot, error)
+}
+
+// Options configures Handler.
+type Options struct {
+	// Origin gives the public address for a request, filled into index.html's
+	// preview tags; an address it can't vouch for leaves them relative.
+	Origin func(*http.Request) string
+	// Snapshots looks up snapshot metadata for /s/<id> page titles and link
+	// previews. Nil leaves the default title in place.
+	Snapshots SnapshotGetter
+	// Now overrides time.Now for expiry checks. Nil means time.Now.
+	Now func() time.Time
+}
+
 // Handler serves files from fsys. Paths without a file get index.html so
 // the client-side router can handle them, except under /assets/, where a
 // missing file is a 404. Hashed assets are cached for good; index.html is
-// revalidated on every load so a new release shows up. origin gives the
-// public address for a request, filled into index.html's preview tags; an
-// address it can't vouch for leaves them relative.
-func Handler(fsys fs.FS, origin func(*http.Request) string) http.Handler {
+// revalidated on every load so a new release shows up.
+func Handler(fsys fs.FS, opts Options) http.Handler {
 	index, err := fs.ReadFile(fsys, "index.html")
 	if err != nil {
 		index = nil
 	}
 	started := time.Now()
+	now := opts.Now
+	if now == nil {
+		now = time.Now
+	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
@@ -93,14 +119,54 @@ func Handler(fsys fs.FS, origin func(*http.Request) string) http.Handler {
 			_, _ = w.Write([]byte(notBuilt))
 			return
 		}
-		base := origin(r)
+		var base string
+		if opts.Origin != nil {
+			base = opts.Origin(r)
+		}
 		if !safeURL.MatchString(base) {
 			base = ""
 		}
 		page := bytes.ReplaceAll(index, originMark, []byte(base))
 		page = bytes.ReplaceAll(page, urlMark, []byte(base+(&url.URL{Path: "/" + name}).EscapedPath()))
+		if title := snapshotTitle(r.Context(), opts.Snapshots, now, name); title != "" {
+			page = bytes.ReplaceAll(page, defaultTitle, []byte(html.EscapeString(title)))
+		}
 		w.Header().Set("Cache-Control", "no-cache")
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		http.ServeContent(w, r, "index.html", started, bytes.NewReader(page))
 	})
+}
+
+func snapshotTitle(ctx context.Context, snapshots SnapshotGetter, now func() time.Time, name string) string {
+	if snapshots == nil || !strings.HasPrefix(name, "s/") {
+		return ""
+	}
+	id, _, _ := strings.Cut(strings.TrimPrefix(name, "s/"), "/")
+	if id == "" {
+		return ""
+	}
+	snap, err := snapshots.GetSnapshot(ctx, id)
+	if err != nil {
+		return ""
+	}
+	if snap.ExpiresAt != nil && !now().Before(*snap.ExpiresAt) {
+		return ""
+	}
+	var m struct {
+		Cluster struct {
+			Name    string `json:"name"`
+			Context string `json:"context"`
+		} `json:"cluster"`
+	}
+	if err := json.Unmarshal(snap.Manifest, &m); err != nil {
+		return ""
+	}
+	cluster := strings.TrimSpace(singleLine.Replace(m.Cluster.Name))
+	if cluster == "" {
+		cluster = strings.TrimSpace(singleLine.Replace(m.Cluster.Context))
+	}
+	if cluster == "" {
+		return ""
+	}
+	return cluster + " · Kubin snapshot"
 }
